@@ -66,6 +66,7 @@
   .tt-xe:hover{border-color:var(--accent)}
   .tt-types .pill{justify-content:flex-start;text-align:left;border-radius:10px;min-height:38px}
   .tt-types .pill:disabled{opacity:.4;cursor:not-allowed}
+  #repMonth .pill:disabled{opacity:.35;cursor:not-allowed}
   .tted{table-layout:fixed;width:100%}.tted td,.tted th{padding:4px 3px}.tted th{white-space:normal;line-height:1.2}.tted input.inp{min-height:34px;font-size:12.5px;padding:0 6px;border-radius:8px}
   .ttsec{display:flex;gap:6px;align-items:center;margin-top:6px}.ttsec .lbl{white-space:nowrap}
   .a4wrap{background:#d9dde3;border-radius:14px;padding:12px;overflow:auto;position:sticky;top:12px;max-height:calc(100vh - 24px);min-width:0}
@@ -161,7 +162,12 @@
       <div><span class="k" id="bkThangLbl">Tổng phí tháng</span><span class="v" id="bkTong" style="font-size:20px">–</span></div>
       <div><span class="k">Khai thác tháng</span><span class="v ok" id="bkKt" style="font-size:20px">–</span></div>
     </div>
-    <div class="pills" id="repMonth"><button class="pill on" data-m="0">Báo cáo tháng này</button><button class="pill" data-m="-1">Tháng trước</button></div>
+    <div class="pills" id="repMonth" style="align-items:center">
+      <button class="pill" type="button" data-d="-1" aria-label="Tháng trước">‹</button>
+      <span class="pill on" id="repLbl" style="cursor:default;min-width:150px;display:inline-flex;align-items:center;justify-content:center">Tháng này</span>
+      <button class="pill" type="button" data-d="1" aria-label="Tháng sau">›</button>
+      <button class="pill" type="button" data-d="0" id="repNay" hidden>Về tháng này</button>
+    </div>
     <div class="rep">
       <div class="card" style="display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="sect">Báo cáo chị Nga · khai thác</span><button class="btn sm out" id="btnNga">Sao chép tin</button></div>
@@ -408,7 +414,7 @@ $('#lgBtn').onclick = () => busy($('#lgBtn'), 'Đang kiểm tra', async () => {
 $('#lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
 // đủ 4 số là tự vào, không cần bấm nút
 $('#lgPin').addEventListener('input', () => { if (/^\d{4}$/.test($('#lgPin').value.trim()) && !$('#lgBtn').disabled) $('#lgBtn').click(); });
-appFoot('Phòng Kinh Doanh · Quản lý', '1.10.0', $('#appFoot'));
+appFoot('Phòng Kinh Doanh · Quản lý', '1.11.0', $('#appFoot'));
 $('#btnOut').onclick = () => { try { sessionStorage.removeItem('appsale_admin'); } catch (e) {} PIN = ''; showLogin(); };
 
 /* v1.9.1: nhớ trạng thái màn hình (tab, bộ lọc, bản nháp) để trình duyệt tải lại trang thì mở đúng chỗ cũ.
@@ -860,10 +866,18 @@ const CHIP = { 'Sale gửi': 'acc', 'Trả về sale': 'bad', 'Xác nhận': 'ac
 const LOAI_BH = ['Công ty tặng', 'Đề xuất mua', 'Khách mua', 'Không'];
 const lower1 = s => String(s || '').charAt(0).toLowerCase() + String(s || '').slice(1);
 const amt = s => Number(String(s || '').replace(/[^\d]/g, '')) || 0;
+/* v1.11: tháng báo cáo chọn được tháng trước, tháng này, tháng sau (VD xử lý 30/11 nhưng tính vào T12) */
+const thangLech = (t, d) => { let m = Number(t.slice(0, 2)) + d, y = Number(t.slice(3)); if (m < 1) { m += 12; y--; } if (m > 12) { m -= 12; y++; } return String(m).padStart(2, '0') + '/' + y; };
+const thangCho = () => [thangLech(BQ.thang, -1), BQ.thang, thangLech(BQ.thang, 1)];
+const THANG_TEN = ['tháng trước', 'tháng này', 'tháng sau'];
 
+let bhSeq = 0;
 async function loadBh(keepId) {
+  const seq = ++bhSeq; // v1.11: chỉ nhận kết quả của lần tải mới nhất
   try {
-    BQ = await call('adminBaoHiem', PIN);
+    const data = await call('adminBaoHiem', PIN);
+    if (seq !== bhSeq) return;
+    BQ = data; repCache = {};
     const r = BQ.records, b = BQ.bao;
     $('#bkMoi').textContent = r.filter(bqTest.moi).length;
     $('#bkXn').textContent = r.filter(bqTest.dang).length;
@@ -875,23 +889,39 @@ async function loadBh(keepId) {
     renderBq();
     const id = keepId || (bqCur && bqCur.id);
     const x = id && r.find(y => y.id === id);
-    if (x) openBq(x.id); else if (!bqCur) $('#bhDetail').innerHTML = '<div class="empty">Chọn một hồ sơ bên trái.</div>';
+    // v1.11: hồ sơ đang mở mà Giang đã chọn đơn vị / phân loại / gõ số nhưng chưa Lưu → giữ nguyên, chỉ vẽ lại.
+    // Chỉ mở lại từ dữ liệu máy chủ sau khi Lưu, chuyển bước hoặc trả về (keepId).
+    if (x && !keepId && bqCur && bqCur.id === x.id && $('#fDv')) { pull(); drawBq(x); }
+    else if (x) openBq(x.id); else if (!bqCur) $('#bhDetail').innerHTML = '<div class="empty">Chọn một hồ sơ bên trái.</div>';
   } catch (e) {
     if (/PIN/.test(String(e))) { try { sessionStorage.removeItem('appsale_admin'); } catch (x) {} toast(e, 1); return showLogin(); }
     $('#bqList').innerHTML = `<div class="empty">${esc(e)}</div>`;
   }
 }
-let repM = '0';
+/* v1.11: báo cáo xem được mọi tháng · mặc định tháng này · ‹ lùi, › tới (không quá tháng này) */
+let repM = 0, repCache = {};
 function renderRep() {
-  const b = repM === '0' ? BQ.bao : BQ.baoThangTruoc;
-  $$('#repMonth .pill').forEach(p => p.classList.toggle('on', p.dataset.m === repM));
-  $('#repMonth [data-m="-1"]').textContent = 'Tháng trước · T' + BQ.baoThangTruoc.thang.slice(0, 2);
-  $('#repMonth [data-m="0"]').textContent = 'Tháng này · T' + BQ.bao.thang.slice(0, 2);
+  if (repM === 0) repCache[0] = BQ.bao;
+  if (repM === -1) repCache[-1] = BQ.baoThangTruoc;
+  const b = repCache[repM];
+  $('#repMonth [data-d="1"]').disabled = repM >= 1;
+  $('#repNay').hidden = repM >= -1 && repM <= 0;
+  if (!b) { $('#repLbl').textContent = 'Đang tải…'; $('#ngaMsg').textContent = $('#tamMsg').textContent = '…'; return; }
+  $('#repLbl').textContent = (repM === 0 ? 'Tháng này · ' : repM === -1 ? 'Tháng trước · ' : repM === 1 ? 'Tháng sau · ' : 'Tháng ') + b.thang;
   $('#ngaMsg').textContent = b.nga; $('#tamMsg').textContent = b.tam;
   $('#ngaHint').textContent = 'Thứ 6 hằng tuần · lần tới ' + b.ngaLanToi + ' · ' + b.soHs + ' hồ sơ';
   $('#tamHint').textContent = b.tamLuc ? 'Lần trước ' + b.tamLuc + ' · ' + b.tamMoi + ' hồ sơ mới từ đó' : 'Chưa báo lần nào';
 }
-$('#repMonth').onclick = e => { const p = e.target.closest('.pill'); if (p) { repM = p.dataset.m; renderRep(); } };
+$('#repMonth').onclick = async e => {
+  const p = e.target.closest('button[data-d]'); if (!p || p.disabled) return;
+  const d = Number(p.dataset.d);
+  repM = d === 0 ? 0 : Math.min(1, repM + d);
+  renderRep();
+  if (repCache[repM]) return;
+  const m = repM;
+  try { repCache[m] = await call('adminBhBao', PIN, m); } catch (err) { toast(err, 1); }
+  if (m === repM) renderRep();
+};
 const bqTest = { moi: x => x.buoc === 'Sale gửi', dang: x => ['Xác nhận', 'Trả về sale'].includes(x.buoc), thu: x => x.buoc === 'Thu tiền' || x.thieuThu, tt: x => x.buoc === 'Thanh toán', all: () => true };
 function phu(x) {
   if (x.buoc === 'Sale gửi') return x.sale + ' · kích hoạt ' + x.kichHoat.slice(0, 5) + (x.dv ? ' · ' + x.dv : ' · chưa chọn đơn vị');
@@ -978,7 +1008,7 @@ const driveUrl = id => 'https://drive.google.com/file/d/' + encodeURIComponent(i
 
 function openBq(id) {
   const x = BQ.records.find(r => r.id === id); if (!x) return;
-  bqCur = { id: x.id, dv: x.dv, vcx: x.vcx, tnds: x.tnds, vcxTien: x.vcxTien, tndsTien: x.tndsTien, vcxThu: x.vcxThu, tndsThu: x.tndsThu, viec: x.viec.slice(), ghiChu: x.ghiChu };
+  bqCur = { id: x.id, thangBc: x.thangBc || BQ.thang, dv: x.dv, vcx: x.vcx, tnds: x.tnds, vcxTien: x.vcxTien, tndsTien: x.tndsTien, vcxThu: x.vcxThu, tndsThu: x.tndsThu, viec: x.viec.slice(), ghiChu: x.ghiChu };
   $$('#bqList .q-item').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   drawBq(x);
 }
@@ -1028,7 +1058,9 @@ function drawBq(x) {
       </div>
     </div>
     <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap">
-      ${moi ? `<span class="small muted" style="margin-right:auto">Xử lý hôm nay → tính vào <b style="color:var(--accent)">báo cáo T${esc(BQ.thang.slice(0, 2))}</b></span>` : '<span style="margin-right:auto"></span>'}
+      ${(moi || (!xong && !tra && thangCho().includes(f.thangBc))) ? `<span class="small muted" style="margin-right:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${moi ? 'Xử lý hôm nay → tính vào' : 'Tính vào'} báo cáo
+        <select class="inp" id="fThang" style="min-height:38px;width:auto;font-size:14px;font-weight:700;padding:0 10px">${thangCho().map((t, k) => `<option value="${t}"${f.thangBc === t ? ' selected' : ''}>T${t.slice(0, 2)}${t.slice(3) !== BQ.thang.slice(3) ? '/' + t.slice(3) : ''} · ${THANG_TEN[k]}</option>`).join('')}</select></span>`
+        : `<span class="small muted" style="margin-right:auto">${x.thangBc ? 'Thuộc báo cáo T' + esc(x.thangBc.slice(0, 2)) : ''}</span>`}
       ${moi ? '<button class="btn" id="fBack">Trả về sale</button>' : ''}
       ${!tra ? '<button class="btn" id="fSave">Lưu</button>' : ''}
       ${!tra && !xong ? `<button class="btn pri" id="fNext" style="letter-spacing:.12em;font-weight:800">LƯU · CHUYỂN ${esc(BUOC[i + 1].toUpperCase())}</button>` : ''}
@@ -1048,6 +1080,7 @@ $('#bhDetail').addEventListener('click', e => {
     return busy(e.target, '', async () => { try { await call('adminBhReturn', PIN, bqCur.id, ly); toast('Đã trả về sale'); await loadBh(bqCur.id); } catch (err) { toast(err, 1); } });
   }
 });
+$('#bhDetail').addEventListener('change', e => { if (e.target.id === 'fThang' && bqCur) { pull(); bqCur.thangBc = e.target.value; } });
 $('#bhDetail').addEventListener('input', e => {
   if (e.target.id === 'fV' || e.target.id === 'fT') { pull(); const x = BQ.records.find(r => r.id === bqCur.id); $('#fMailTxt').textContent = emailText(x, bqCur); $('#fPhi').innerHTML = phiHTML(x, bqCur); } });
 function pull() {
@@ -1062,9 +1095,9 @@ function saveBq(tiep, btn) {
   pull();
   const f = bqCur, x = BQ.records.find(r => r.id === f.id);
   if (tiep && x.buoc === 'Sale gửi' && !f.dv) return toast('Vui lòng chọn đơn vị bảo hiểm.', 1);
-  const p = { dv: f.dv, vcx: f.vcx, tnds: f.tnds, vcxTien: f.vcxTien, tndsTien: f.tndsTien, vcxThu: f.vcxThu, tndsThu: f.tndsThu, viec: f.viec, ghiChu: f.ghiChu };
+  const p = { thangBc: f.thangBc, dv: f.dv, vcx: f.vcx, tnds: f.tnds, vcxTien: f.vcxTien, tndsTien: f.tndsTien, vcxThu: f.vcxThu, tndsThu: f.tndsThu, viec: f.viec, ghiChu: f.ghiChu };
   busy(btn, 'Đang lưu', async () => {
-    try { const r = await call('adminBhSave', PIN, f.id, p, tiep); toast(tiep ? 'Đã chuyển: ' + r.buoc : 'Đã lưu'); await loadBh(f.id); }
+    try { const r = await call('adminBhSave', PIN, f.id, p, tiep); toast((tiep ? 'Đã chuyển: ' + r.buoc : 'Đã lưu') + (r.thangBc && r.thangBc !== BQ.thang ? ' · báo cáo T' + r.thangBc.slice(0, 2) : '')); await loadBh(f.id); }
     catch (err) { toast(err, 1); }
   });
 }
@@ -1074,7 +1107,7 @@ $('#btnTam').onclick = () => busy($('#btnTam'), '', async () => {
   try { await call('adminBhMarkTam', PIN); await loadBh(); } catch (e) { toast(e, 1); }
 });
 $('#btnBcSheet').onclick = () => busy($('#btnBcSheet'), 'Đang cập nhật', async () => {
-  try { await call('adminRefresh', PIN); toast('Đã cập nhật sheet BC_BaoHiem và BC_Cavet'); } catch (e) { toast(e, 1); }
+  try { await call('adminRefresh', PIN, repM); toast('Đã cập nhật sheet BC_BaoHiem' + (repM < -1 || repM === 1 ? ' (gồm tháng đang xem)' : '') + ' và BC_Cavet'); } catch (e) { toast(e, 1); }
 });
 
 /* Đăng ký bảo hiểm thay sale */
@@ -1153,6 +1186,6 @@ $('#bnSave').onclick = () => {
 
 if (PIN) start(); else showLogin();
 </script>
-<script src="totrinh.js?v=1.10.0"></script>
+<script src="totrinh.js?v=1.11.0"></script>
 </body>
 </html>
