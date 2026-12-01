@@ -491,7 +491,7 @@
   /* ---------- Nạp danh mục phụ kiện từ Excel (sheet DMSP PK) ---------- */
   function loadXlsx() {
     if (window.XLSX) return Promise.resolve();
-    return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = () => no('Không tải được bộ đọc Excel. Vui lòng thử lại.'); document.head.appendChild(s); });
+    return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = () => no('Không tải được bộ đọc Excel. Vui lòng thử lại.'); document.head.appendChild(s); });
   }
   /** Tìm sheet có cột Mã SP + Tên sản phẩm + Giá bán buôn (ưu tiên sheet tên "DMSP PK") → [{ma, ten, gia, vt, model}] */
   function docDm(wb) {
