@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="https://giangnvtsamco.github.io/samco-core/v1/style.css?v=1.1">
+<link rel="stylesheet" href="https://giangnvtsamco.github.io/samco-core/v1/style.css?v=1.2">
 <style>
   /* trải nghiệm như app: chạm 2 lần không phóng to, không nháy xanh khi chạm */
   html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -393,9 +393,8 @@
 </div></div>
 
 <script src="config.js"></script>
-<script src="https://giangnvtsamco.github.io/samco-core/v1/api.js"></script>
-<script src="https://giangnvtsamco.github.io/samco-core/v1/ui.js?v=1.1"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="https://giangnvtsamco.github.io/samco-core/v1/api.js?v=1.2"></script>
+<script src="https://giangnvtsamco.github.io/samco-core/v1/ui.js?v=1.2"></script>
 <script>
 let PIN = (() => { try { return sessionStorage.getItem('appsale_admin') || ''; } catch (e) { return ''; } })();
 let D = null, cvF = 'cho', staff = [], rows = [];
@@ -414,7 +413,7 @@ $('#lgBtn').onclick = () => busy($('#lgBtn'), 'Đang kiểm tra', async () => {
 $('#lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
 // đủ 4 số là tự vào, không cần bấm nút
 $('#lgPin').addEventListener('input', () => { if (/^\d{4}$/.test($('#lgPin').value.trim()) && !$('#lgBtn').disabled) $('#lgBtn').click(); });
-appFoot('Phòng Kinh Doanh · Quản lý', '1.11.0', $('#appFoot'));
+appFoot('Phòng Kinh Doanh · Quản lý', '1.12.0', $('#appFoot'));
 $('#btnOut').onclick = () => { try { sessionStorage.removeItem('appsale_admin'); } catch (e) {} PIN = ''; showLogin(); };
 
 /* v1.9.1: nhớ trạng thái màn hình (tab, bộ lọc, bản nháp) để trình duyệt tải lại trang thì mở đúng chỗ cũ.
@@ -656,6 +655,18 @@ function xlDate(v) {
   const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
   return m ? m[1].padStart(2, '0') + '/' + m[2].padStart(2, '0') + '/' + m[3] : '';
 }
+/* v1.12: bộ đọc Excel chỉ tải khi bấm nạp file (trước tải sẵn ~900 KB mỗi lần mở trang).
+   SheetJS 0.20.3 tại cdn.sheetjs.com: bản 0.18.5 cũ có 2 lỗi bảo mật đã công bố (CVE-2023-30533, CVE-2024-22363). */
+const XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+let xlsxP = null;
+function canXlsx() {
+  if (window.XLSX) return Promise.resolve();
+  return xlsxP || (xlsxP = new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = XLSX_URL; s.onload = ok;
+    s.onerror = () => { xlsxP = null; no('Không tải được bộ đọc Excel. Vui lòng kiểm tra mạng rồi thử lại.'); };
+    document.head.appendChild(s);
+  }));
+}
 function xlRead(wb) {
   const out = [];
   wb.SheetNames.forEach(n => {
@@ -675,9 +686,9 @@ function xlRead(wb) {
 }
 $('#xlsIn').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  if (!window.XLSX) return toast('Đang tải bộ đọc Excel, vui lòng thử lại.', 1);
   $('#xlsOut').hidden = false; $('#xlsOut').innerHTML = '<div class="loading"><span class="spin"></span>Đang đọc ' + esc(f.name) + '…</div>';
   try {
+    await canXlsx();
     xlRows = xlRead(XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true }));
     if (!xlRows.length) { $('#xlsOut').hidden = true; return toast('Không thấy cột Số khung trong file.', 1); }
     XL = await call('excelPreview', PIN, xlRows); XL.file = f.name; xlChon = {}; xlAll = false;
@@ -847,8 +858,8 @@ $('#tucSave').onclick = () => {
 };
 $('#tucNapIn').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  if (!window.XLSX) return toast('Đang tải bộ đọc Excel, vui lòng thử lại.', 1);
   try {
+    await canXlsx();
     const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
     const ws = wb.Sheets['BH_CU'] || wb.Sheets[wb.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(ws, { raw: false, defval: '' });
@@ -1186,6 +1197,6 @@ $('#bnSave').onclick = () => {
 
 if (PIN) start(); else showLogin();
 </script>
-<script src="totrinh.js?v=1.11.0"></script>
+<script src="totrinh.js?v=1.12.0"></script>
 </body>
 </html>

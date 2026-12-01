@@ -1,6 +1,6 @@
 # Phòng Kinh Doanh · VinFast SAMCO Bình Tân (trước đây: App Sale)
 
-https://kinhdoanh.vinfastsamcobinhtan.com · bản **v1.10** (link cũ sale.vinfastsamcobinhtan.com tự chuyển sang)
+https://kinhdoanh.vinfastsamcobinhtan.com · bản **v1.12** (link cũ sale.vinfastsamcobinhtan.com tự chuyển sang)
 
 ## Kiến trúc
 Giao diện (GitHub Pages) → Apps Script (link `/exec` trong `config.js`) → Google Sheet + Drive.
@@ -25,7 +25,7 @@ Dùng bộ chung `samco-core/v1`.
 | `laithu/index.html` | Trang chuyển hướng |
 | `CNAME` | Tên miền |
 
-## Google Sheet "APP SALE – DỮ LIỆU" (không chia sẻ: có PIN, SĐT)
+## Google Sheet "PHÒNG KINH DOANH – DỮ LIỆU" (trước: APP SALE – DỮ LIỆU · không chia sẻ: có PIN, SĐT)
 `XE` · `LOG_CAVET` · `BAO_HIEM` · `_BangPhiBH` · `_DanhMuc` (nhân viên, PIN, SĐT cột G) · `_CauHinh` · báo cáo tháng `BC_Cavet_…`, `BC_BaoHiem_…`
 
 ## Cập nhật
@@ -34,6 +34,7 @@ Dùng bộ chung `samco-core/v1`.
 3. Đổi link Apps Script: chỉ sửa `config.js`.
 
 ## Phiên bản
+- v1.12 (12/2026): lưu trữ năm cũ giữ hồ sơ bảo hiểm còn trong vòng tái tục (đến khi kỳ mới nhất hết hạn quá 60 ngày); bỏ SĐT sale viết sẵn trong code; chân trang hiện phiên bản máy chủ (samco-core v1.2); bộ đọc Excel SheetJS 0.20.3, chỉ tải khi nạp file; báo cáo bảo hiểm tháng ghi nhanh hơn (định dạng gộp); dọn menu Sheet.
 - v1.6 (17/11/2026): trang Quản lý thêm tab Tờ trình (`totrinh.js`): soạn 5 loại tờ trình và giấy đề nghị xuất kho, xem trước khổ A4, sổ tờ trình, tạo file Word. Sửa nút "Đăng ký thay sale" không mở được.
 - v1.5 (17/11/2026): đăng nhập bàn phím số 4 số tự vào; tab Bảo hiểm lên đầu; mở nhanh hơn; báo cáo bảo hiểm thêm cột Nhân viên bán hàng; bỏ phần lái thử cũ (LaiThu.gs, tab cũ); mã quản lý 4 số; sao lưu hằng tuần, sheet _Log.
 - v1.4.1: đọc giá hóa đơn chắc hơn; gửi lại hóa đơn tự điền giá cho xe chưa có giá.
