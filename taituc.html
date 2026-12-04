@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e8c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tái tục BH">
+<meta name="robots" content="noindex, nofollow">
+<title>Tái tục bảo hiểm · SAMCO</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://giangnvtsamco.github.io/samco-core/v1/style.css?v=1.2">
+<style>
+  /* Trang tái tục cho bên bảo hiểm · v1.15 · cùng khung với trang sale */
+  html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  button,a,label{-webkit-tap-highlight-color:transparent}
+  .login{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:420px;margin:0 auto;
+    padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+  .login .title{font-size:44px}
+  .who{display:flex;justify-content:space-between;align-items:center}
+  .who button{border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;padding:6px 0;cursor:pointer}
+  .pinpad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center}
+  .pinpad button{height:56px;border-radius:14px;background:var(--paper);border:1px solid var(--line);font-size:20px;font-weight:600;cursor:pointer;color:inherit}
+  .pinpad button:active{background:var(--accent-soft)}
+  .dots{display:flex;gap:12px;justify-content:center}.dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--accent);display:block}.dots i.f{background:var(--accent)}
+  .dots.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .kpi .k{white-space:normal}
+  .tc{display:flex;flex-direction:column;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .tc.hot{border-left:4px solid var(--warn)} .tc.qua{border-left:4px solid var(--bad)}
+  .tc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .tc .t{font-weight:800;font-size:15px;line-height:1.3}
+  .tc .s{font-size:12.5px;color:var(--muted);line-height:1.45}
+  .tc .s b{color:var(--ink);font-weight:600}
+  .tc .act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .tc .act .btn{min-height:42px}
+  .tc .moi{font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px}
+  .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;font-size:13px;background:var(--paper)}
+  .facts>div{padding:9px 12px;display:flex;flex-direction:column;gap:3px;min-width:0;border-top:1px solid var(--line)}
+  .facts>div:nth-child(-n+2){border-top:0}
+  .facts>div:nth-child(2n){border-left:1px solid var(--line)}
+  .facts .lbl{font-size:10px}
+  .pills.tt{display:grid;grid-template-columns:1fr 1fr}
+  .pills.tt .pill{padding:0 8px}
+  .can-kiem{font-size:12px;font-weight:600;color:var(--warn)}
+  textarea.inp{min-height:72px;padding-top:10px;resize:vertical}
+</style>
+</head>
+<body>
+
+<!-- ĐĂNG NHẬP -->
+<section id="vLogin" class="login" hidden>
+  <div class="hd-l">
+    <div class="brand">SAMCO</div>
+    <div class="title">Tái tục bảo hiểm</div>
+    <div class="sub">VinFast SAMCO Bình Tân · Đối tác bảo hiểm</div>
+    <div class="chrome"></div>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:14px">
+    <label class="field"><span class="lbl">Tên người gọi <span class="req">*</span></span>
+      <input id="lgTen" class="inp" placeholder="VD: Nguyễn Thị Lan" autocomplete="name" maxlength="40"></label>
+    <div style="display:flex;flex-direction:column;gap:14px;padding-top:4px">
+      <span class="lbl" style="text-align:center">Mã truy cập 4 số</span>
+      <div class="dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+      <div class="pinpad" id="pinPad">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <span></span><button data-k="0">0</button><button data-k="del" aria-label="Xóa">⌫</button>
+      </div>
+      <span class="small" id="pinMsg" style="text-align:center;color:var(--bad);min-height:1.4em"></span>
+    </div>
+    <div class="hint" style="text-align:center">Đủ 4 số là tự vào · Cần mã, vui lòng liên hệ Phòng Kinh Doanh.</div>
+  </div>
+  <div class="hint" style="text-align:center">Thông tin khách hàng chỉ dùng để tư vấn tái tục bảo hiểm.</div>
+</section>
+
+<!-- DANH SÁCH -->
+<main id="vApp" class="wrap" hidden>
+  <div class="hd">
+    <div class="hd-l" style="flex:1">
+      <div class="who"><span class="brand">SAMCO</span><button id="btnOut" title="Đăng xuất"></button></div>
+      <div class="title">Tái tục bảo hiểm</div>
+      <div class="sub">VinFast SAMCO Bình Tân · hết hạn sau 1 năm</div>
+      <div class="chrome"></div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="kpi">
+      <div><span class="k">30 ngày tới</span><span class="v acc" id="k1">–</span></div>
+      <div><span class="k">Đã hết hạn</span><span class="v bad" id="k2">–</span></div>
+      <div><span class="k">Hẹn hôm nay</span><span class="v warn" id="k3">–</span></div>
+      <div><span class="k">Đồng ý</span><span class="v ok" id="k4">–</span></div>
+    </div>
+    <div class="pills" id="tF">
+      <button class="pill on" type="button" data-f="goi">Cần gọi</button>
+      <button class="pill" type="button" data-f="hen">Hẹn gọi lại</button>
+      <button class="pill" type="button" data-f="xong">Đã xử lý</button>
+      <button class="pill" type="button" data-f="all">Tất cả</button>
+    </div>
+    <input id="tFind" class="inp" type="search" placeholder="Tìm khách, SĐT, số khung" autocomplete="off">
+    <div class="list" id="tList"><div class="loading"><span class="spin"></span>Đang tải…</div></div>
+  </div>
+  <div id="appFoot"></div>
+</main>
+
+<!-- GHI KẾT QUẢ -->
+<div class="sheet-bg" id="dlg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dTen">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+        <div id="dTen" style="font-family:var(--display);font-size:24px;line-height:1.1;text-transform:uppercase"></div>
+        <div id="dXe" class="small muted"></div>
+      </div>
+      <span id="dChip" class="chip"></span>
+    </div>
+    <div id="dKiem" class="can-kiem" hidden>Hồ sơ cần kiểm: vui lòng xác nhận lại tên khách và xe khi gọi.</div>
+    <div class="facts" id="dFacts"></div>
+    <a class="btn block" id="dGoi" href="#">Gọi</a>
+    <div id="dLan" class="hint"></div>
+
+    <div class="field"><span class="lbl">Kết quả gọi <span class="req">*</span></span>
+      <div class="pills tt" id="fTt"></div></div>
+    <label class="field" id="fHenBox" hidden><span class="lbl">Hẹn gọi lại ngày</span>
+      <input id="fHen" class="inp mono" type="date"></label>
+    <div id="fMoi" style="display:flex;flex-direction:column;gap:12px" hidden>
+      <label class="field"><span class="lbl">Hiệu lực mới <span class="req">*</span></span>
+        <input id="fHl" class="inp mono" type="date"></label>
+      <label class="field"><span class="lbl">Đơn vị bảo hiểm mới</span>
+        <select id="fDv" class="inp"></select></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <label class="field"><span class="lbl">VCX mới (đ)</span><input id="fVcx" class="inp mono" inputmode="numeric" placeholder="Số tiền"></label>
+        <label class="field"><span class="lbl">TNDS mới (đ)</span><input id="fTnds" class="inp mono" inputmode="numeric" placeholder="Số tiền"></label>
+      </div>
+    </div>
+    <label class="field"><span class="lbl">Ghi chú</span>
+      <textarea id="fGhi" class="inp" maxlength="500" placeholder="VD: khách đổi số 09…, hẹn chiều mai, đã gửi báo giá"></textarea></label>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+      <button class="btn block" id="dClose" type="button">Đóng</button>
+      <button class="btn cta pri" id="dSave" type="button">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://giangnvtsamco.github.io/samco-core/v1/api.js?v=1.2"></script>
+<script src="https://giangnvtsamco.github.io/samco-core/v1/ui.js?v=1.2"></script>
+<script>
+const KEY = 'taituc_auth', APP_V = '1.15.0';
+const XONG = ['Đồng ý tái tục', 'Từ chối'];
+/* Mã truy cập chỉ giữ trong phiên (đóng trang là phải nhập lại 4 số); tên người gọi nhớ trên máy */
+const phien = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { sessionStorage.removeItem(k); } catch (e) {} } };
+let auth = phien.get(KEY), D = null, F = 'goi', cur = null, code = '', lastLoad = 0;
+
+/* ---------- Ngày ---------- */
+const soNgay = s => { const m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? Date.UTC(+m[3], m[2] - 1, +m[1]) / 864e5 : null; };
+const homNay = () => { const d = new Date(Date.now() + 7 * 3600e3); return Math.floor(d.getTime() / 864e5); };
+const sangInput = s => { const m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+const tuInput = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+function han(x) {
+  if (XONG.includes(x.tt)) return ['ok', x.tt];
+  if (x.con < 0) return ['bad', 'Đã hết hạn ' + (-x.con) + ' ngày'];
+  if (x.con === 0) return ['bad', 'Hết hạn hôm nay'];
+  return [x.con <= 15 ? 'warn' : 'acc', 'Còn ' + x.con + ' ngày'];
+}
+const ttCls = t => t === 'Chưa gọi' ? 'mute' : XONG.includes(t) ? 'ok' : t === 'Không liên lạc được' ? 'bad' : 'warn';
+
+/* ---------- Đăng nhập: tên + mã 4 số ---------- */
+function showLogin() {
+  $('#vLogin').hidden = false; $('#vApp').hidden = true;
+  $('#lgTen').value = (store.get('taituc_ten') || '');
+  code = ''; dots();
+}
+function dots() { $$('#pinDots i').forEach((x, i) => x.classList.toggle('f', i < code.length)); }
+$('#pinPad').onclick = async e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  $('#pinMsg').textContent = '';
+  if (b.dataset.k === 'del') { code = code.slice(0, -1); return dots(); }
+  if (code.length >= 4) return;
+  code += b.dataset.k; dots();
+  if (code.length < 4) return;
+  const ten = $('#lgTen').value.trim().replace(/\s+/g, ' ');
+  if (ten.length < 2) { $('#pinMsg').textContent = 'Vui lòng nhập tên người gọi.'; code = ''; dots(); return $('#lgTen').focus(); }
+  try {
+    const r = await call('ttbLogin', { ten, pin: code });
+    auth = { ten: r.ten, pin: code }; phien.set(KEY, auth); store.set('taituc_ten', r.ten);
+    startApp();
+  } catch (err) {
+    $('#pinMsg').textContent = err; $('#pinDots').classList.add('shake');
+    setTimeout(() => $('#pinDots').classList.remove('shake'), 400); code = ''; dots();
+  }
+};
+$('#btnOut').onclick = () => { if (!confirm('Đăng xuất khỏi máy này?')) return; phien.del(KEY); auth = null; D = null; showLogin(); };
+
+/* ---------- Danh sách ---------- */
+function startApp() {
+  $('#vLogin').hidden = true; $('#vApp').hidden = false;
+  $('#btnOut').textContent = auth.ten + ' · Đăng xuất';
+  load();
+}
+async function load() {
+  try { D = await call('ttbList', auth); lastLoad = Date.now(); render(); }
+  catch (e) {
+    if (/Mã chưa đúng|chưa mở/.test(String(e))) { phien.del(KEY); auth = null; toast(e, 1); return showLogin(); }
+    $('#tList').innerHTML = `<div class="empty">${esc(e)}</div>`;
+  }
+}
+function nhom(f) {
+  const hn = homNay(), all = D.items;
+  if (f === 'goi') return all.filter(x => !XONG.includes(x.tt) && x.con <= 30 && x.con >= -60);
+  if (f === 'hen') return all.filter(x => x.tt === 'Hẹn gọi lại').sort((a, b) => (soNgay(a.hen) || 9e9) - (soNgay(b.hen) || 9e9));
+  if (f === 'xong') return all.filter(x => XONG.includes(x.tt)).sort((a, b) => b.con - a.con);
+  return all;
+}
+function render() {
+  const hn = homNay(), all = D.items, mo = all.filter(x => !XONG.includes(x.tt));
+  $('#k1').textContent = mo.filter(x => x.con >= 0 && x.con <= 30).length;
+  $('#k2').textContent = mo.filter(x => x.con < 0 && x.con >= -60).length;
+  $('#k3').textContent = all.filter(x => x.tt === 'Hẹn gọi lại' && soNgay(x.hen) != null && soNgay(x.hen) <= hn).length;
+  $('#k4').textContent = all.filter(x => x.tt === 'Đồng ý tái tục' && x.con >= -60).length;
+  const lb = { goi: 'Cần gọi', hen: 'Hẹn gọi lại', xong: 'Đã xử lý', all: 'Tất cả' };
+  $$('#tF .pill').forEach(p => { p.textContent = lb[p.dataset.f] + ' · ' + nhom(p.dataset.f).length; p.classList.toggle('on', p.dataset.f === F); });
+  const q = norm($('#tFind').value);
+  let ds = nhom(F);
+  if (q) ds = ds.filter(x => norm([x.kh, x.khBh, x.sdt, x.vin, x.xe].join(' ')).includes(q));
+  if (!ds.length) { $('#tList').innerHTML = `<div class="empty">${F === 'goi' ? 'Không có khách cần gọi trong 30 ngày tới.' : 'Không có hồ sơ.'}</div>`; return; }
+  $('#tList').innerHTML = ds.slice(0, 300).map(x => {
+    const [c, t] = han(x), henToi = x.tt === 'Hẹn gọi lại' && soNgay(x.hen) != null && soNgay(x.hen) <= hn;
+    return `<div class="tc ${!XONG.includes(x.tt) ? (x.con < 0 ? 'qua' : x.con <= 15 ? 'hot' : '') : ''}">
+      <div class="top"><span class="t">${esc(x.kh)}</span><span class="chip ${c}">${esc(t)}</span></div>
+      ${x.khBh ? `<div class="s">Tên trên đơn bảo hiểm: <b>${esc(x.khBh)}</b></div>` : ''}
+      ${x.canKiem ? '<div class="can-kiem">Cần kiểm · xác nhận lại tên khách và xe khi gọi</div>' : ''}
+      <div class="s">Hết hạn <b class="mono">${esc(x.hetHan)}</b> · ${esc(x.xe || '—')}${x.vin ? ' · <span class="mono">' + esc(x.vin.slice(-6)) + '</span>' : ''}</div>
+      <div class="s">Đơn vị cũ <b>${esc(x.dv || '—')}</b> · VCX <b class="mono">${x.vcx ? num(x.vcx) : '—'}</b> · TNDS <b class="mono">${x.tnds ? num(x.tnds) : '—'}</b></div>
+      ${x.nh ? `<div class="s">Ngân hàng cho vay <b>${esc(x.nh)}</b></div>` : ''}
+      <div class="s"><span class="chip ${ttCls(x.tt)}">${esc(x.tt)}</span>${x.tt === 'Hẹn gọi lại' && x.hen ? ` <b style="color:var(--${henToi ? 'bad' : 'warn'})">Hẹn ${esc(x.hen)}</b>` : ''}${x.hieuLuc ? ` · hiệu lực mới <b class="mono">${esc(x.hieuLuc)}</b>` : ''}${x.dvMoi ? ' · ' + esc(x.dvMoi) : ''}</div>
+      ${x.ghi ? `<div class="s">${esc(x.ghi)}</div>` : ''}
+      ${x.nguoi ? `<div class="moi">${esc(x.nguoi)} · ${esc(x.suaLuc)}${x.lan ? ' · đã gọi ' + x.lan + ' lần' : ''}</div>` : ''}
+      <div class="act">${x.sdt ? `<a class="btn" href="tel:${esc(x.sdt)}">Gọi ${esc(x.sdt)}</a>` : '<span class="btn" aria-disabled="true" style="opacity:.5">Chưa có SĐT</span>'}
+        <button class="btn pri" type="button" data-ma="${esc(x.ma)}">Ghi kết quả</button></div>
+    </div>`;
+  }).join('') + (ds.length > 300 ? `<div class="empty">Hiện 300/${ds.length} hồ sơ. Dùng ô tìm để lọc.</div>` : '');
+}
+$('#tF').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; F = b.dataset.f; render(); window.scrollTo(0, 0); };
+$('#tFind').oninput = () => D && render();
+$('#tList').onclick = e => { const b = e.target.closest('button[data-ma]'); if (!b) return; const x = D.items.find(i => i.ma === b.dataset.ma); if (x) mo(x); };
+
+/* ---------- Ghi kết quả ---------- */
+function mo(x) {
+  cur = x;
+  const [c, t] = han(x);
+  $('#dTen').textContent = x.kh; $('#dXe').innerHTML = esc(x.xe || '—') + (x.vin ? ' · <span class="mono">' + esc(x.vin) + '</span>' : '');
+  $('#dChip').className = 'chip ' + c; $('#dChip').textContent = t;
+  $('#dKiem').hidden = !x.canKiem;
+  $('#dFacts').innerHTML = [['Hết hạn', `<b class="mono">${esc(x.hetHan)}</b>`], ['Đơn vị cũ', `<b>${esc(x.dv || '—')}</b>`],
+    ['VCX cũ', `<b class="mono">${x.vcx ? num(x.vcx) : '—'}</b>`], ['TNDS cũ', `<b class="mono">${x.tnds ? num(x.tnds) : '—'}</b>`],
+    ['Ngân hàng cho vay', `<b>${esc(x.nh || 'Không có')}</b>`], ['Sale', `<b>${esc(x.sale || '—')}</b>`]]
+    .map(([k, v]) => `<div><span class="lbl">${k}</span>${v}</div>`).join('');
+  $('#dGoi').hidden = !x.sdt; $('#dGoi').href = 'tel:' + (x.sdt || ''); $('#dGoi').textContent = 'Gọi ' + (x.sdt || '');
+  $('#dLan').textContent = x.nguoi ? 'Cập nhật gần nhất: ' + x.nguoi + ' · ' + x.suaLuc + (x.lan ? ' · đã gọi ' + x.lan + ' lần' : '') : '';
+  $('#fTt').innerHTML = D.trangThai.map(s => `<button class="pill${s === x.tt ? ' on' : ''}" type="button" data-v="${esc(s)}">${esc(s)}</button>`).join('');
+  $('#fHen').value = sangInput(x.hen); $('#fGhi').value = x.ghi || '';
+  $('#fHl').value = sangInput(x.hieuLuc || x.hetHan);
+  $('#fDv').innerHTML = '<option value="">Giữ đơn vị cũ</option>' + D.donVi.map(d => `<option${d === x.dvMoi ? ' selected' : ''}>${esc(d)}</option>`).join('');
+  $('#fVcx').value = x.vcxMoi ? num(x.vcxMoi) : x.vcx ? num(x.vcx) : ''; $('#fTnds').value = x.tndsMoi ? num(x.tndsMoi) : x.tnds ? num(x.tnds) : '';
+  hienTheoTt(x.tt);
+  $('#dlg').hidden = false;
+}
+function hienTheoTt(tt) { $('#fHenBox').hidden = tt !== 'Hẹn gọi lại'; $('#fMoi').hidden = tt !== 'Đồng ý tái tục'; }
+$('#fTt').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $$('#fTt .pill').forEach(x => x.classList.toggle('on', x === b)); hienTheoTt(b.dataset.v); };
+['#fVcx', '#fTnds'].forEach(id => { $(id).onblur = e => { const n = Number(e.target.value.replace(/[^\d]/g, '')); e.target.value = n ? num(n) : ''; }; });
+$('#dClose').onclick = () => { $('#dlg').hidden = true; };
+$('#dlg').onclick = e => { if (e.target.id === 'dlg') $('#dlg').hidden = true; };
+$('#dSave').onclick = () => {
+  const x = cur; if (!x) return;
+  const tt = ($('#fTt .pill.on') || {}).dataset?.v;
+  if (!tt) return toast('Vui lòng chọn kết quả gọi.', 1);
+  const d = { tt, ghi: $('#fGhi').value.trim() };
+  if (tt === 'Hẹn gọi lại') { d.hen = tuInput($('#fHen').value); if (!d.hen) return toast('Vui lòng chọn ngày hẹn gọi lại.', 1); }
+  if (tt === 'Đồng ý tái tục') {
+    d.hieuLuc = tuInput($('#fHl').value);
+    if (!d.hieuLuc) return toast('Vui lòng chọn ngày hiệu lực mới.', 1);
+    d.dvMoi = $('#fDv').value;
+    d.vcxMoi = Number($('#fVcx').value.replace(/[^\d]/g, '')) || ''; d.tndsMoi = Number($('#fTnds').value.replace(/[^\d]/g, '')) || '';
+  }
+  busy($('#dSave'), 'Đang lưu', async () => {
+    try { await call('ttbSave', auth, x.ma, d); $('#dlg').hidden = true; toast('Đã lưu · ' + tt); await load(); }
+    catch (e) { toast(String(e), 1); if (/Mã chưa đúng/.test(String(e))) { phien.del(KEY); auth = null; $('#dlg').hidden = true; showLogin(); } }
+  });
+};
+
+/* Mở lại sau hơn 1 phút → tải danh sách mới (người khác có thể vừa cập nhật) */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !auth || $('#vApp').hidden || !$('#dlg').hidden || Date.now() - lastLoad < 60000) return;
+  load();
+});
+
+appFoot('Tái tục bảo hiểm', APP_V, $('#appFoot'));
+if (auth && auth.ten && auth.pin) startApp(); else showLogin();
+</script>
+</body>
+</html>

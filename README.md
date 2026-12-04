@@ -10,14 +10,15 @@ Dùng bộ chung `samco-core/v1`.
 ## Đường dẫn
 | Link | Ai dùng | Nội dung |
 |---|---|---|
-| `/` | Sale (điện thoại) | Đăng nhập PIN 4 số · Bảo hiểm · Cavet |
-| `/quanly` | Giang (máy tính) | Xử lý bảo hiểm 5 bước · Đối chiếu cavet · Nhập xe từ hóa đơn · Tờ trình |
+| `/` | Sale (điện thoại) | Đăng nhập PIN 4 số · Bảo hiểm (từ v1.14 cavet cập nhật trên Sheet cavet) |
+| `/quanly` | Giang (máy tính) | Xử lý bảo hiểm 5 bước · Tái tục · Theo dõi cavet (đồng bộ Sheet cavet) · Nhập xe từ hóa đơn · Tờ trình |
+| `/taituc` | Bên bảo hiểm (v1.15) | Tên người gọi + mã 4 số `PIN_TAI_TUC` · danh sách tái tục · gọi 1 chạm · ghi kết quả |
 | `/laithu` | link cũ | Tự chuyển sang Xe Demo |
 
 ## File
 | File | Vai trò |
 |---|---|
-| `index.html`, `quanly.html` | Giao diện |
+| `index.html`, `quanly.html`, `taituc.html` | Giao diện |
 | `totrinh.js` | Tab Tờ trình của trang Quản lý |
 | `config.js` | Link `/exec` của Apps Script |
 | `version.json` | Số phiên bản hiện tại (app so sánh để báo "Đã có bản mới") |
@@ -26,7 +27,7 @@ Dùng bộ chung `samco-core/v1`.
 | `CNAME` | Tên miền |
 
 ## Google Sheet "PHÒNG KINH DOANH – DỮ LIỆU" (trước: APP SALE – DỮ LIỆU · không chia sẻ: có PIN, SĐT)
-`XE` · `LOG_CAVET` · `BAO_HIEM` · `_BangPhiBH` · `_DanhMuc` (nhân viên, PIN, SĐT cột G) · `_CauHinh` · báo cáo tháng `BC_Cavet_…`, `BC_BaoHiem_…`
+`XE` · `LOG_CAVET` · `BAO_HIEM` · `BH_CU` · `TAI_TUC` · `_BangPhiBH` · `_DanhMuc` (nhân viên, PIN, SĐT cột G) · `_CauHinh` · báo cáo tháng `BC_BaoHiem_…` (`BC_Cavet_…` cũ, từ v1.14 không tạo nữa)
 
 ## Cập nhật
 1. Sửa Apps Script → Lưu → Triển khai → Quản lý các bản triển khai → bút chì → **Phiên bản mới** → Triển khai. Link `/exec` giữ nguyên.
