@@ -95,8 +95,8 @@
   <div class="hd" style="flex-wrap:wrap">
     <div class="hd-l">
       <div class="brand">SAMCO</div>
-      <div class="title" id="pgTitle">Đối chiếu cavet</div>
-      <div class="sub" id="pgSub">Sale tick “Đã gửi Admin” → Giang kiểm với Admin → Hoàn thành</div>
+      <div class="title" id="pgTitle">Theo dõi cavet</div>
+      <div class="sub" id="pgSub">Sale cập nhật trên Sheet cavet · app thêm xe mới, đọc lại mỗi sáng</div>
       <div class="chrome"></div>
     </div>
     <div class="tabs-top" id="tabs">
@@ -110,43 +110,44 @@
     </div>
   </div>
 
-  <!-- ===== CAVET ===== -->
+  <!-- ===== CAVET (v1.14: chỉ xem · sale cập nhật trên Sheet cavet) ===== -->
   <section id="vCavet" style="display:flex;flex-direction:column;gap:14px">
     <div class="kpi">
-      <div><span class="k">Chờ đối chiếu</span><span class="v acc" id="kCho">–</span></div>
-      <div><span class="k">Admin đã nhận · tháng</span><span class="v ok" id="kXong">–</span></div>
-      <div><span class="k">Tick sai · 90 ngày</span><span class="v bad" id="kSai">–</span></div>
-      <div><span class="k">Chưa gửi · còn hạn</span><span class="v warn" id="kCan">–</span></div>
+      <div><span class="k">Chưa gửi · còn hạn</span><span class="v acc" id="kCan">–</span></div>
+      <div><span class="k">Cần đôn đốc</span><span class="v warn" id="kDon">–</span></div>
       <div><span class="k">Quá hạn</span><span class="v bad" id="kQh">–</span></div>
+      <div><span class="k">Đã gửi · HĐ tháng này</span><span class="v ok" id="kXong">–</span></div>
     </div>
     <div class="grid2">
       <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <div class="pills" id="cvFilter">
-            <button class="pill on" data-f="cho">Chờ đối chiếu</button>
-            <button class="pill" data-f="can">Chưa gửi</button>
+            <button class="pill on" data-f="chua">Chưa gửi</button>
             <button class="pill" data-f="quahan">Quá hạn</button>
+            <button class="pill" data-f="xong">Đã gửi</button>
             <button class="pill" data-f="all">Tất cả</button>
           </div>
           <input id="cvFind" class="inp" style="max-width:240px;min-height:38px;margin-left:auto" placeholder="Tìm khách, sale, số khung">
         </div>
         <div class="tbl-wrap">
           <table class="tbl">
-            <thead><tr><th>Khách hàng</th><th>Sale</th><th>Ngày HĐ</th><th>Trạng thái</th><th>Số cavet</th><th>Ảnh</th><th style="text-align:right">Admin xác nhận</th></tr></thead>
-            <tbody id="cvBody"><tr><td colspan="7"><div class="loading"><span class="spin"></span>Đang tải…</div></td></tr></tbody>
+            <thead><tr><th>Khách hàng</th><th>Sale</th><th>Ngày HĐ</th><th>Hạn</th><th>Trạng thái</th><th>Số cavet</th></tr></thead>
+            <tbody id="cvBody"><tr><td colspan="6"><div class="loading"><span class="spin"></span>Đang tải…</div></td></tr></tbody>
           </table>
         </div>
-        <div class="hint">“Chưa nhận”: bỏ tick của sale, xe quay lại danh sách cần làm và ghi 1 lần tick sai cho sale.</div>
+        <div class="hint">Số cavet, tick “Đã gửi Admin”, ghi chú: sửa trên Sheet cavet. App đọc lại lúc 6 giờ sáng hoặc khi bấm Đồng bộ ngay.</div>
       </div>
       <div class="side">
         <div class="card" style="display:flex;flex-direction:column;gap:10px">
-          <div style="display:flex;justify-content:space-between;align-items:center"><span class="sect">Báo cáo sáng</span><button class="btn sm out" id="btnCopy">Sao chép</button></div>
-          <div class="msg" id="baoCao">…</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="sect">Sheet cavet</span><a class="btn sm out" id="cvMo" href="#" target="_blank" rel="noopener">Mở Sheet ↗</a></div>
+          <div id="dbKq" class="small"><span class="muted">Chưa đồng bộ lần nào.</span></div>
+          <button class="btn pri" id="btnSync">Đồng bộ ngay</button>
+          <span class="hint">Thêm xe mới vào tab “XE XHĐ THÁNG tháng.năm” (chưa có tab thì tự tạo) và đọc lại tick của sale.</span>
         </div>
-        <div class="card" style="display:flex;flex-direction:column;gap:6px">
-          <span class="sect">Tick sai theo sale · 90 ngày</span>
-          <div id="saiList" class="small"></div>
-          <span class="hint">Chỉ Giang xem được.</span>
+        <div class="card" id="cvNgoai" style="display:flex;flex-direction:column;gap:6px" hidden>
+          <span class="sect">Có trên Sheet, chưa có trong app</span>
+          <div id="cvNgoaiList" class="small"></div>
+          <span class="hint">Kiểm tra số khung, hoặc nhập xe vào app.</span>
         </div>
       </div>
     </div>
@@ -397,7 +398,7 @@
 <script src="https://giangnvtsamco.github.io/samco-core/v1/ui.js?v=1.2"></script>
 <script>
 let PIN = (() => { try { return sessionStorage.getItem('appsale_admin') || ''; } catch (e) { return ''; } })();
-let D = null, cvF = 'cho', staff = [], rows = [];
+let D = null, cvF = 'chua', staff = [], rows = [];
 // hộp thoại (trước đây nằm trong lt.js đã bỏ ở v1.4 → nút "Đăng ký thay sale" bị lỗi; nay đặt lại ở đây)
 function openDlg(id) { $('#' + id).hidden = false; document.body.style.overflow = 'hidden'; }
 function closeDlg(id) { $('#' + id).hidden = true; document.body.style.overflow = ''; }
@@ -413,7 +414,7 @@ $('#lgBtn').onclick = () => busy($('#lgBtn'), 'Đang kiểm tra', async () => {
 $('#lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
 // đủ 4 số là tự vào, không cần bấm nút
 $('#lgPin').addEventListener('input', () => { if (/^\d{4}$/.test($('#lgPin').value.trim()) && !$('#lgBtn').disabled) $('#lgBtn').click(); });
-appFoot('Phòng Kinh Doanh · Quản lý', '1.13.0', $('#appFoot'));
+appFoot('Phòng Kinh Doanh · Quản lý', '1.14.0', $('#appFoot'));
 $('#btnOut').onclick = () => { try { sessionStorage.removeItem('appsale_admin'); } catch (e) {} PIN = ''; showLogin(); };
 
 /* v1.9.1: nhớ trạng thái màn hình (tab, bộ lọc, bản nháp) để trình duyệt tải lại trang thì mở đúng chỗ cũ.
@@ -431,7 +432,7 @@ window.addEventListener('hashchange', () => {
 });
 
 const VIEW = {
-  Cavet: ['Đối chiếu cavet', 'Sale tick “Đã gửi Admin” → Giang kiểm với Admin → Hoàn thành'],
+  Cavet: ['Theo dõi cavet', 'Sale cập nhật trên Sheet cavet · app thêm xe mới, đọc lại mỗi sáng'],
   BaoHiem: ['Xử lý bảo hiểm', 'Chọn đơn vị · phân loại · theo dõi từng bước'],
   TaiTuc: ['Tái tục bảo hiểm', 'Hết hạn sau 1 năm · gọi khách trước 15–30 ngày'],
   NhapXe: ['Nhập xe', 'Từ hóa đơn kế toán · dùng chung Cavet và Bảo hiểm'],
@@ -456,70 +457,61 @@ async function loadCavet() {
     apDungCavet(await call('adminCavet', PIN));
   } catch (e) {
     if (/PIN/.test(String(e))) { try { sessionStorage.removeItem('appsale_admin'); } catch (x) {} toast(e, 1); return showLogin(); }
-    $('#cvBody').innerHTML = `<tr><td colspan="7"><div class="empty">${esc(e)}</div></td></tr>`;
+    $('#cvBody').innerHTML = `<tr><td colspan="6"><div class="empty">${esc(e)}</div></td></tr>`;
   }
 }
-/** Vẽ tab Cavet từ dữ liệu máy chủ (adminCavet, hoặc adminConfirm từ v1.13 trả kèm). */
+/** Vẽ tab Cavet từ dữ liệu máy chủ (adminCavet / adminCavetSync). v1.14: chỉ xem, trạng thái lấy từ Sheet cavet. */
 function apDungCavet(d) {
-  {
-    D = d;
-    staff = D.staff;
-    const k = D.kpi;
-    $('#kCho').textContent = k.cho; $('#kXong').textContent = k.xongThang; $('#kSai').textContent = k.sai; $('#kCan').textContent = k.can; $('#kQh').textContent = k.quahan;
-    $('#baoCao').textContent = D.baoCao;
-    $('#saiList').innerHTML = D.sai.length ? D.sai.map(s => `<div class="kv"><span>${esc(s.sale)}</span><span class="mono b" style="color:var(--bad)">${s.n}</span></div>`).join('') : '<div class="muted">Chưa có tick sai.</div>';
-    renderCv();
-  }
+  D = d;
+  staff = D.staff;
+  const k = D.kpi;
+  $('#kCan').textContent = k.can; $('#kDon').textContent = k.donDoc; $('#kQh').textContent = k.quahan; $('#kXong').textContent = k.xongThang;
+  $('#cvMo').href = D.sheetUrl;
+  veDongBo(D.dongBo);
+  renderCv();
+}
+/** Kết quả lần đồng bộ gần nhất. */
+function veDongBo(k) {
+  if (!k) { $('#dbKq').innerHTML = '<span class="muted">Chưa đồng bộ lần nào.</span>'; $('#cvNgoai').hidden = true; return; }
+  const dong = (cls, t) => `<div style="display:flex;gap:6px;align-items:flex-start;padding:3px 0"><span class="chip ${cls}" style="flex:none">${cls === 'ok' ? 'Đã làm' : cls === 'bad' ? 'Lỗi' : 'Lưu ý'}</span><span>${t}</span></div>`;
+  const them = k.them.reduce((a, x) => a + x.n, 0);
+  let h = `<div class="kv"><span class="muted">Lần gần nhất</span><span class="mono">${esc(k.luc)} · ${esc(k.boi)}</span></div>`;
+  if (k.loi) h += dong('bad', esc(k.loi));
+  k.taoTab.forEach(t => { h += dong('ok', 'Tạo tab <b>' + esc(t) + '</b>'); });
+  k.doiTen.forEach(t => { h += dong('ok', 'Đổi tên tab ' + esc(t)); });
+  k.them.forEach(x => { h += dong('ok', 'Thêm <b>' + x.n + ' xe</b> vào ' + esc(x.tab) + `<span class="sub2" style="display:block">${esc(x.xe.slice(0, 6).join(', '))}${x.xe.length > 6 ? '…' : ''}</span>`); });
+  if (!k.loi && !them && !k.taoTab.length) h += `<div class="muted" style="padding:3px 0">Không có xe mới cần thêm.</div>`;
+  if (!k.loi) h += `<div class="muted" style="padding:3px 0">Cập nhật trạng thái ${k.capNhat} xe theo Sheet.</div>`;
+  k.canhBao.forEach(t => { h += dong('warn', esc(t)); });
+  $('#dbKq').innerHTML = h;
+  $('#cvNgoai').hidden = !k.ngoaiApp.length;
+  $('#cvNgoaiList').innerHTML = k.ngoaiApp.map(x => `<div class="kv"><span>${esc(x.kh)}<span class="sub2 mono" style="display:block">${esc(x.vin)}</span></span><span class="muted" style="white-space:nowrap">${esc(x.tab.replace('XE XHĐ ', ''))}</span></div>`).join('');
 }
 
 function renderCv() {
   const q = norm($('#cvFind').value);
-  let list = D.cars.filter(x => cvF === 'all' || x.st.nhom === cvF);
+  const nhom = x => x.st.nhom === 'xong' ? 'xong' : x.st.nhom === 'quahan' ? 'quahan' : 'chua';
+  let list = D.cars.filter(x => cvF === 'all' || nhom(x) === cvF || (cvF === 'chua' && nhom(x) === 'quahan'));
   if (q) list = list.filter(x => norm(x.kh + ' ' + x.sale + ' ' + x.vin).includes(q));
-  const n = f => D.cars.filter(x => x.st.nhom === f).length;
-  const lb = { cho: 'Chờ đối chiếu · ' + n('cho'), can: 'Chưa gửi · ' + n('can'), quahan: 'Quá hạn · ' + n('quahan'), all: 'Tất cả · ' + D.cars.length };
+  const n = f => D.cars.filter(x => nhom(x) === f).length;
+  const lb = { chua: 'Chưa gửi · ' + (n('chua') + n('quahan')), quahan: 'Quá hạn · ' + n('quahan'), xong: 'Đã gửi · ' + n('xong'), all: 'Tất cả · ' + D.cars.length };
   $$('#cvFilter .pill').forEach(p => { p.textContent = lb[p.dataset.f]; p.classList.toggle('on', p.dataset.f === cvF); });
-  if (!list.length) { $('#cvBody').innerHTML = '<tr><td colspan="7"><div class="empty">Không có xe.</div></td></tr>'; return; }
+  if (!list.length) { $('#cvBody').innerHTML = '<tr><td colspan="6"><div class="empty">Không có xe.</div></td></tr>'; return; }
   $('#cvBody').innerHTML = list.map(x => `<tr>
-    <td><b>${esc(x.kh)}</b><span class="sub2">${x.ghiChu ? 'Sale ghi: ' + esc(x.ghiChu) : esc(x.vin)}</span></td>
+    <td><b>${esc(x.kh)}</b><span class="sub2">${x.ghiChu ? 'Ghi chú: ' + esc(x.ghiChu) : esc(x.vin)}</span></td>
     <td>${esc(x.sale)}</td>
-    <td class="mono">${esc(x.hd.slice(0, 5))}</td>
-    <td><span class="chip ${esc(x.st.k)}">${esc(x.st.t)}</span>${x.daGui ? `<span class="sub2">Tick ${esc(x.guiLuc)}</span>` : ''}</td>
+    <td class="mono">${esc(x.hd.slice(0, 5) || '—')}</td>
+    <td class="mono">${esc(x.han.slice(0, 5) || '—')}</td>
+    <td><span class="chip ${esc(x.st.k)}">${esc(x.st.nhom === 'xong' ? 'Đã gửi Admin' : x.st.t)}</span></td>
     <td class="mono">${esc(x.soCavet || '—')}</td>
-    <td>${x.coAnh ? 'Có' : 'Không'}</td>
-    <td>${x._luu ? `<div class="act"><span class="chip warn">${esc(x._luu)}</span></div>` : x.st.nhom === 'cho'
-      ? `<div class="act"><button class="btn sm ok" data-ok="${esc(x.id)}">Đã nhận</button><button class="btn sm bad" data-no="${esc(x.id)}">Chưa nhận</button></div>`
-      : x.st.nhom === 'xong' ? `<div class="act"><span class="chip ok">Đã nhận ${esc(x.xnLuc.slice(0, 5))}</span></div>`
-      : x.adminXn === 'Chưa nhận' ? '<div class="act"><span class="chip bad">Đã trả về sale</span></div>' : ''}</td>
   </tr>`).join('');
 }
 $('#cvFilter').onclick = e => { const b = e.target.closest('.pill'); if (b) { cvF = b.dataset.f; renderCv(); } };
 $('#cvFind').oninput = renderCv;
-$('#cvBody').onclick = e => {
-  const b = e.target.closest('button[data-ok],button[data-no]'); if (!b) return;
-  const nhan = !!b.dataset.ok, id = b.dataset.ok || b.dataset.no;
-  const x = D.cars.find(c => c.id === id);
-  if (!nhan && !confirm('Admin chưa nhận cavet xe ' + x.kh + '?\nXe sẽ trả về sale ' + x.sale + ' và ghi 1 lần tick sai.')) return;
-  // v1.13: bấm xong đánh dấu ngay "Đang lưu…", bấm tiếp xe khác được; các lệnh gửi lần lượt.
-  // Máy chủ trả kèm dữ liệu tab Cavet → không tải lại cả danh sách sau mỗi lần bấm.
-  x._luu = nhan ? 'Đang xác nhận…' : 'Đang trả về sale…'; renderCv();
-  cvCho++;
-  cvQ = cvQ.then(async () => {
-    let d = null;
-    try { d = await call('adminConfirm', PIN, id, nhan); toast(nhan ? 'Đã xác nhận' : 'Đã trả về sale'); }
-    catch (err) { toast(err, 1); }
-    cvCho--;
-    if (cvCho) { // còn lệnh chờ gửi: chỉ cập nhật xe vừa xong, giữ dấu "Đang lưu…" của các xe khác
-      const moi = d && (d.car || (d.cars ? null : d));
-      const i = D.cars.findIndex(c => c.id === id);
-      if (i >= 0) D.cars[i] = moi ? Object.assign({}, moi) : Object.assign(D.cars[i], { _luu: '' });
-      renderCv();
-    } else if (d && d.cars) apDungCavet(d);
-    else await loadCavet(); // lỗi, hoặc máy chủ bản cũ chưa trả kèm dữ liệu
-  });
-};
-let cvQ = Promise.resolve(), cvCho = 0;
-$('#btnCopy').onclick = () => copyText($('#baoCao').textContent);
+$('#btnSync').onclick = () => busy($('#btnSync'), 'Đang đồng bộ', async () => {
+  try { apDungCavet(await call('adminCavetSync', PIN)); const k = D.dongBo; toast('Đã đồng bộ' + (k && k.canhBao.length ? ' · xem lưu ý bên cạnh' : '')); }
+  catch (e) { toast(e, 1); await loadCavet(); }
+});
 
 /* ---------- Nhập xe: đọc PDF ---------- */
 const LOAI = ['VF2', 'VF3', 'VF5', 'VF6', 'VF7', 'VF8', 'VF9', 'VF MPV 7', 'Limo Green', 'Minio Green', 'Herio Green', 'Nerio Green', 'EC Van'];
@@ -1138,7 +1130,7 @@ $('#btnTam').onclick = () => busy($('#btnTam'), '', async () => {
   try { await call('adminBhMarkTam', PIN); await loadBh(); } catch (e) { toast(e, 1); }
 });
 $('#btnBcSheet').onclick = () => busy($('#btnBcSheet'), 'Đang cập nhật', async () => {
-  try { await call('adminRefresh', PIN, repM); toast('Đã cập nhật sheet BC_BaoHiem' + (repM < -1 || repM === 1 ? ' (gồm tháng đang xem)' : '') + ' và BC_Cavet'); } catch (e) { toast(e, 1); }
+  try { await call('adminRefresh', PIN, repM); toast('Đã cập nhật sheet BC_BaoHiem' + (repM < -1 || repM === 1 ? ' (gồm tháng đang xem)' : '')); } catch (e) { toast(e, 1); }
 });
 
 /* Đăng ký bảo hiểm thay sale */
