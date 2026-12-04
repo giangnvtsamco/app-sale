@@ -413,7 +413,7 @@ $('#lgBtn').onclick = () => busy($('#lgBtn'), 'Đang kiểm tra', async () => {
 $('#lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
 // đủ 4 số là tự vào, không cần bấm nút
 $('#lgPin').addEventListener('input', () => { if (/^\d{4}$/.test($('#lgPin').value.trim()) && !$('#lgBtn').disabled) $('#lgBtn').click(); });
-appFoot('Phòng Kinh Doanh · Quản lý', '1.12.0', $('#appFoot'));
+appFoot('Phòng Kinh Doanh · Quản lý', '1.13.0', $('#appFoot'));
 $('#btnOut').onclick = () => { try { sessionStorage.removeItem('appsale_admin'); } catch (e) {} PIN = ''; showLogin(); };
 
 /* v1.9.1: nhớ trạng thái màn hình (tab, bộ lọc, bản nháp) để trình duyệt tải lại trang thì mở đúng chỗ cũ.
@@ -453,16 +453,22 @@ $('#tabs').onclick = e => {
 /* ---------- Cavet ---------- */
 async function loadCavet() {
   try {
-    D = await call('adminCavet', PIN);
+    apDungCavet(await call('adminCavet', PIN));
+  } catch (e) {
+    if (/PIN/.test(String(e))) { try { sessionStorage.removeItem('appsale_admin'); } catch (x) {} toast(e, 1); return showLogin(); }
+    $('#cvBody').innerHTML = `<tr><td colspan="7"><div class="empty">${esc(e)}</div></td></tr>`;
+  }
+}
+/** Vẽ tab Cavet từ dữ liệu máy chủ (adminCavet, hoặc adminConfirm từ v1.13 trả kèm). */
+function apDungCavet(d) {
+  {
+    D = d;
     staff = D.staff;
     const k = D.kpi;
     $('#kCho').textContent = k.cho; $('#kXong').textContent = k.xongThang; $('#kSai').textContent = k.sai; $('#kCan').textContent = k.can; $('#kQh').textContent = k.quahan;
     $('#baoCao').textContent = D.baoCao;
     $('#saiList').innerHTML = D.sai.length ? D.sai.map(s => `<div class="kv"><span>${esc(s.sale)}</span><span class="mono b" style="color:var(--bad)">${s.n}</span></div>`).join('') : '<div class="muted">Chưa có tick sai.</div>';
     renderCv();
-  } catch (e) {
-    if (/PIN/.test(String(e))) { try { sessionStorage.removeItem('appsale_admin'); } catch (x) {} toast(e, 1); return showLogin(); }
-    $('#cvBody').innerHTML = `<tr><td colspan="7"><div class="empty">${esc(e)}</div></td></tr>`;
   }
 }
 
@@ -481,7 +487,7 @@ function renderCv() {
     <td><span class="chip ${esc(x.st.k)}">${esc(x.st.t)}</span>${x.daGui ? `<span class="sub2">Tick ${esc(x.guiLuc)}</span>` : ''}</td>
     <td class="mono">${esc(x.soCavet || '—')}</td>
     <td>${x.coAnh ? 'Có' : 'Không'}</td>
-    <td>${x.st.nhom === 'cho'
+    <td>${x._luu ? `<div class="act"><span class="chip warn">${esc(x._luu)}</span></div>` : x.st.nhom === 'cho'
       ? `<div class="act"><button class="btn sm ok" data-ok="${esc(x.id)}">Đã nhận</button><button class="btn sm bad" data-no="${esc(x.id)}">Chưa nhận</button></div>`
       : x.st.nhom === 'xong' ? `<div class="act"><span class="chip ok">Đã nhận ${esc(x.xnLuc.slice(0, 5))}</span></div>`
       : x.adminXn === 'Chưa nhận' ? '<div class="act"><span class="chip bad">Đã trả về sale</span></div>' : ''}</td>
@@ -494,11 +500,25 @@ $('#cvBody').onclick = e => {
   const nhan = !!b.dataset.ok, id = b.dataset.ok || b.dataset.no;
   const x = D.cars.find(c => c.id === id);
   if (!nhan && !confirm('Admin chưa nhận cavet xe ' + x.kh + '?\nXe sẽ trả về sale ' + x.sale + ' và ghi 1 lần tick sai.')) return;
-  busy(b, '', async () => {
-    try { await call('adminConfirm', PIN, id, nhan); toast(nhan ? 'Đã xác nhận' : 'Đã trả về sale'); await loadCavet(); }
+  // v1.13: bấm xong đánh dấu ngay "Đang lưu…", bấm tiếp xe khác được; các lệnh gửi lần lượt.
+  // Máy chủ trả kèm dữ liệu tab Cavet → không tải lại cả danh sách sau mỗi lần bấm.
+  x._luu = nhan ? 'Đang xác nhận…' : 'Đang trả về sale…'; renderCv();
+  cvCho++;
+  cvQ = cvQ.then(async () => {
+    let d = null;
+    try { d = await call('adminConfirm', PIN, id, nhan); toast(nhan ? 'Đã xác nhận' : 'Đã trả về sale'); }
     catch (err) { toast(err, 1); }
+    cvCho--;
+    if (cvCho) { // còn lệnh chờ gửi: chỉ cập nhật xe vừa xong, giữ dấu "Đang lưu…" của các xe khác
+      const moi = d && (d.car || (d.cars ? null : d));
+      const i = D.cars.findIndex(c => c.id === id);
+      if (i >= 0) D.cars[i] = moi ? Object.assign({}, moi) : Object.assign(D.cars[i], { _luu: '' });
+      renderCv();
+    } else if (d && d.cars) apDungCavet(d);
+    else await loadCavet(); // lỗi, hoặc máy chủ bản cũ chưa trả kèm dữ liệu
   });
 };
+let cvQ = Promise.resolve(), cvCho = 0;
 $('#btnCopy').onclick = () => copyText($('#baoCao').textContent);
 
 /* ---------- Nhập xe: đọc PDF ---------- */
