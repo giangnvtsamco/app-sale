@@ -119,7 +119,6 @@
 
 <nav class="tabbar" id="tabbar" hidden>
   <button class="on" data-tab="BaoHiem">Bảo hiểm</button>
-  <button data-tab="Cavet">Cavet</button>
   <a href="https://xedemo.vinfastsamcobinhtan.com" target="_blank" rel="noopener" style="flex:1;max-width:180px;min-height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:13px;font-weight:600;color:var(--muted)">Xe demo ↗</a>
 </nav>
 
@@ -225,7 +224,7 @@
 <script src="https://giangnvtsamco.github.io/samco-core/v1/api.js?v=1.2"></script>
 <script src="https://giangnvtsamco.github.io/samco-core/v1/ui.js?v=1.2"></script>
 <script>
-const KEY = 'appsale_auth', APP_V = '1.13.0';
+const KEY = 'appsale_auth', APP_V = '1.14.0';
 /* Lưu bản dữ liệu gần nhất trên máy: mở app là thấy ngay, rồi cập nhật ngầm */
 const cacheKey = () => 'appsale_cache_' + (auth && auth.ten || '');
 const cacheGet = () => store.get(cacheKey()) || {};
@@ -278,13 +277,13 @@ $('#btnOut').onclick = () => {
 function startApp() {
   $('#vLogin').hidden = true; $('#vApp').hidden = false; $('#tabbar').hidden = false;
   $('#btnOut').textContent = auth.ten + ' · Đăng xuất';
-  // v1.10: mở theo link (#baohiem, #cavet); không có thì mở Bảo hiểm
+  // v1.10: mở theo link (#baohiem); v1.14: cavet cập nhật trên Sheet cavet → link #cavet cũ mở tab Bảo hiểm
   const b = $('#tabbar button[data-tab="' + (TAB_HASH[location.hash.slice(1)] || 'BaoHiem') + '"]');
   b.click();
 }
 /* v1.10: mỗi tab một link riêng · tải lại vẫn đúng tab, lưu dấu trang, nút Quay lại dùng được */
 const HASH_TAB = { BaoHiem: 'baohiem', Cavet: 'cavet' };
-const TAB_HASH = { baohiem: 'BaoHiem', cavet: 'Cavet' };
+const TAB_HASH = { baohiem: 'BaoHiem', cavet: 'BaoHiem' };
 window.addEventListener('hashchange', () => {
   const t = TAB_HASH[location.hash.slice(1)];
   if (t && t !== tab && !$('#tabbar').hidden) $('#tabbar button[data-tab="' + t + '"]').click();
