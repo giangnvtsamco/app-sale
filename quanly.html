@@ -254,6 +254,8 @@
       <input id="tucFind" class="inp" style="min-height:38px;flex:1;min-width:180px;max-width:320px;margin-left:auto" placeholder="Tìm khách, SĐT, số khung">
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap" id="tucKpi"></div>
+    <div class="hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Trang cho bên bảo hiểm: <b class="mono">kinhdoanh.vinfastsamcobinhtan.com/taituc</b> · mã 4 số: <span class="mono">PIN_TAI_TUC</span> ở _CauHinh
+      <button class="btn sm out" type="button" id="tucLink">Sao chép link</button></div>
     <div class="tbl-wrap">
       <table class="tbl tuc">
         <thead><tr><th>Hết hạn</th><th>Khách hàng</th><th>SĐT</th><th>Xe · Sale</th><th>Đơn vị cũ</th><th style="text-align:right">VCX · TNDS</th><th>Kết quả gọi</th></tr></thead>
@@ -414,7 +416,7 @@ $('#lgBtn').onclick = () => busy($('#lgBtn'), 'Đang kiểm tra', async () => {
 $('#lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
 // đủ 4 số là tự vào, không cần bấm nút
 $('#lgPin').addEventListener('input', () => { if (/^\d{4}$/.test($('#lgPin').value.trim()) && !$('#lgBtn').disabled) $('#lgBtn').click(); });
-appFoot('Phòng Kinh Doanh · Quản lý', '1.14.0', $('#appFoot'));
+appFoot('Phòng Kinh Doanh · Quản lý', '1.15.0', $('#appFoot'));
 $('#btnOut').onclick = () => { try { sessionStorage.removeItem('appsale_admin'); } catch (e) {} PIN = ''; showLogin(); };
 
 /* v1.9.1: nhớ trạng thái màn hình (tab, bộ lọc, bản nháp) để trình duyệt tải lại trang thì mở đúng chỗ cũ.
@@ -797,12 +799,13 @@ function renderTuc() {
       <td>${esc(x.dv)}<span class="sub2">Kích hoạt ${esc(x.kichHoat)} · ${esc(x.nguon)}</span></td>
       <td class="mono" style="text-align:right">${x.vcx ? num(x.vcx) : '—'}<span class="sub2">${x.tnds ? num(x.tnds) : '—'}</span></td>
       <td><span class="chip ${x.tt === 'Chưa gọi' ? 'mute' : TUC_XONG.includes(x.tt) ? 'ok' : 'warn'}">${esc(x.tt)}</span>
-        ${x.hen && x.tt === 'Hẹn gọi lại' ? `<span class="sub2">Hẹn ${esc(x.hen)}</span>` : ''}${x.hieuLuc ? `<span class="sub2">Hiệu lực ${esc(x.hieuLuc)}${x.vcxMoi ? ' · VCX ' + num(x.vcxMoi) : ''}${x.tndsMoi ? ' · TNDS ' + num(x.tndsMoi) : ''}</span>` : ''}${x.dvMoi ? `<span class="sub2">→ ${esc(x.dvMoi)}</span>` : ''}${x.ghi ? `<span class="sub2">${esc(x.ghi)}</span>` : ''}</td>
+        ${x.hen && x.tt === 'Hẹn gọi lại' ? `<span class="sub2">Hẹn ${esc(x.hen)}</span>` : ''}${x.hieuLuc ? `<span class="sub2">Hiệu lực ${esc(x.hieuLuc)}${x.vcxMoi ? ' · VCX ' + num(x.vcxMoi) : ''}${x.tndsMoi ? ' · TNDS ' + num(x.tndsMoi) : ''}</span>` : ''}${x.dvMoi ? `<span class="sub2">→ ${esc(x.dvMoi)}</span>` : ''}${x.ghi ? `<span class="sub2">${esc(x.ghi)}</span>` : ''}${x.nguoi ? `<span class="sub2 muted">${esc(x.nguoi)} · ${esc(x.suaLuc)}</span>` : ''}</td>
     </tr>`;
   }).join('') + (ds.length > 400 ? `<tr><td colspan="7"><div class="empty">Hiện 400/${ds.length} hồ sơ. Dùng ô tìm để lọc.</div></td></tr>` : '');
 }
 $('#tucF').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; tucF = b.dataset.f; nhoGhi({ tucF }); $$('#tucF .pill').forEach(x => x.classList.toggle('on', x === b)); renderTuc(); };
 $('#tucFind').oninput = () => { nhoGhi({ tucQ: $('#tucFind').value }); TQ && renderTuc(); };
+$('#tucLink').onclick = () => copyText('https://kinhdoanh.vinfastsamcobinhtan.com/taituc');
 /* Bản nháp khung ghi kết quả: lưu mỗi lần chọn / gõ; mở lại khi trang tải lại; xóa khi Lưu hoặc Đóng */
 function tucNhapLay() {
   return { ma: tucCur && tucCur.ma, tt: ($('#tucTt .pill.on') || {}).dataset?.v || '', hen: $('#tucHen').value, dv: $('#tucDv').value, ghi: $('#tucGhi').value,
@@ -838,7 +841,7 @@ function tucMo(x) {
       <div><span class="lbl">VCX</span><b class="mono">${x.vcx ? num(x.vcx) : '—'}</b></div><div><span class="lbl">TNDS</span><b class="mono">${x.tnds ? num(x.tnds) : '—'}</b></div></div>
     ${x.sdt ? `<a class="btn block" href="tel:${esc(x.sdt)}" style="margin-top:10px">Gọi ${esc(x.sdt)}</a>` : ''}
     ${x.ghiBh || x.ghiGhep ? `<div class="hint" style="margin-top:6px">${esc([x.ghiBh, x.ghiGhep].filter(Boolean).join(' · '))}</div>` : ''}
-    ${x.lan ? `<div class="hint">Đã gọi ${x.lan} lần · gần nhất ${esc(x.goiLuc)}</div>` : ''}`;
+    ${x.lan ? `<div class="hint">Đã gọi ${x.lan} lần · gần nhất ${esc(x.goiLuc)}</div>` : ''}${x.nguoi ? `<div class="hint">Cập nhật gần nhất: ${esc(x.nguoi)} · ${esc(x.suaLuc)}</div>` : ''}`;
   $('#tucTt').innerHTML = TQ.trangThai.map(s => `<button class="pill${s === x.tt ? ' on' : ''}" type="button" data-v="${esc(s)}">${esc(s)}</button>`).join('');
   $('#tucHen').value = x.hen || ''; $('#tucGhi').value = x.ghi || '';
   $('#tucHl').value = x.hieuLuc || x.hetHan; $('#tucVcx').value = x.vcxMoi ? num(x.vcxMoi) : ''; $('#tucTnds').value = x.tndsMoi ? num(x.tndsMoi) : '';
