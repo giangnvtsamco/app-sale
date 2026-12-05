@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://giangnvtsamco.github.io/samco-core/v1/style.css?v=1.2">
 <style>
-  /* Trang tái tục cho bên bảo hiểm · v1.15 · cùng khung với trang sale */
+  /* Trang tái tục cho bên bảo hiểm · v1.15 · cùng khung với trang sale · v1.16: bấm Gọi ghi nhật ký, phải ghi kết quả */
   html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   button,a,label{-webkit-tap-highlight-color:transparent}
   .login{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:420px;margin:0 auto;
@@ -46,6 +46,13 @@
   .pills.tt .pill{padding:0 8px}
   .can-kiem{font-size:12px;font-weight:600;color:var(--warn)}
   textarea.inp{min-height:72px;padding-top:10px;resize:vertical}
+  .cho-bar{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;
+    background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4}
+  .cho-bar b{color:var(--ink)} .cho-bar .btn{min-height:38px;flex:none}
+  .btn.khoa{opacity:.45}
+  .cho-note{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--warn-soft);color:var(--warn);
+    border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:600}
+  .cho-note button{border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;text-decoration:underline;padding:4px 0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -90,7 +97,7 @@
   <div style="display:flex;flex-direction:column;gap:12px">
     <div class="kpi">
       <div><span class="k">30 ngày tới</span><span class="v acc" id="k1">–</span></div>
-      <div><span class="k">Đã hết hạn</span><span class="v bad" id="k2">–</span></div>
+      <div><span class="k">Còn ≤ 15 ngày</span><span class="v bad" id="k2">–</span></div>
       <div><span class="k">Hẹn hôm nay</span><span class="v warn" id="k3">–</span></div>
       <div><span class="k">Đồng ý</span><span class="v ok" id="k4">–</span></div>
     </div>
@@ -101,6 +108,7 @@
       <button class="pill" type="button" data-f="all">Tất cả</button>
     </div>
     <input id="tFind" class="inp" type="search" placeholder="Tìm khách, SĐT, số khung" autocomplete="off">
+    <div id="choBar" class="cho-bar" hidden></div>
     <div class="list" id="tList"><div class="loading"><span class="spin"></span>Đang tải…</div></div>
   </div>
   <div id="appFoot"></div>
@@ -119,6 +127,7 @@
     </div>
     <div id="dKiem" class="can-kiem" hidden>Hồ sơ cần kiểm: vui lòng xác nhận lại tên khách và xe khi gọi.</div>
     <div class="facts" id="dFacts"></div>
+    <div id="dCho" class="cho-note" hidden></div>
     <a class="btn block" id="dGoi" href="#">Gọi</a>
     <div id="dLan" class="hint"></div>
 
@@ -149,12 +158,18 @@
 <script src="https://giangnvtsamco.github.io/samco-core/v1/api.js?v=1.2"></script>
 <script src="https://giangnvtsamco.github.io/samco-core/v1/ui.js?v=1.2"></script>
 <script>
-const KEY = 'taituc_auth', APP_V = '1.15.0';
+const KEY = 'taituc_auth', CHO = 'taituc_cho', APP_V = '1.16';
 const XONG = ['Đồng ý tái tục', 'Từ chối'];
 /* Mã truy cập chỉ giữ trong phiên (đóng trang là phải nhập lại 4 số); tên người gọi nhớ trên máy */
 const phien = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { sessionStorage.removeItem(k); } catch (e) {} } };
 let auth = phien.get(KEY), D = null, F = 'goi', cur = null, code = '', lastLoad = 0;
+/* v1.16 · Lượt gọi đang chờ kết quả (nhớ trên máy, tải lại trang vẫn còn): bấm Gọi → ghi nhật ký → phải Lưu kết quả
+   hoặc "Bấm nhầm, chưa gọi" thì mới gọi được khách khác. App không biết cuộc gọi có kết nối hay không. */
+let cho = store.get(CHO);
+const choCua = () => (cho && auth && cho.ten === auth.ten ? cho : null);
+const tenGon = s => String(s || '').replace(/ · BH$/, '');
+const gioPhut = t => { const d = new Date(t + 7 * 3600e3); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
 
 /* ---------- Ngày ---------- */
 const soNgay = s => { const m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? Date.UTC(+m[3], m[2] - 1, +m[1]) / 864e5 : null; };
@@ -203,7 +218,13 @@ function startApp() {
   load();
 }
 async function load() {
-  try { D = await call('ttbList', auth); lastLoad = Date.now(); render(); }
+  try {
+    D = await call('ttbList', auth); lastLoad = Date.now();
+    const c = choCua();
+    if (c && !D.items.some(i => i.ma === c.ma)) { cho = null; store.del(CHO); } // hồ sơ không còn trong danh sách (đã hết hạn)
+    render();
+    if (choCua()) { guiLuot(cho); if ($('#dlg').hidden) moCho(); }
+  }
   catch (e) {
     if (/Mã chưa đúng|chưa mở/.test(String(e))) { phien.del(KEY); auth = null; toast(e, 1); return showLogin(); }
     $('#tList').innerHTML = `<div class="empty">${esc(e)}</div>`;
@@ -211,17 +232,18 @@ async function load() {
 }
 function nhom(f) {
   const hn = homNay(), all = D.items;
-  if (f === 'goi') return all.filter(x => !XONG.includes(x.tt) && x.con <= 30 && x.con >= -60);
+  if (f === 'goi') return all.filter(x => !XONG.includes(x.tt) && x.con <= 30); // v1.15.1: hồ sơ đã hết hạn không gửi xuống trang này
   if (f === 'hen') return all.filter(x => x.tt === 'Hẹn gọi lại').sort((a, b) => (soNgay(a.hen) || 9e9) - (soNgay(b.hen) || 9e9));
   if (f === 'xong') return all.filter(x => XONG.includes(x.tt)).sort((a, b) => b.con - a.con);
   return all;
 }
 function render() {
-  const hn = homNay(), all = D.items, mo = all.filter(x => !XONG.includes(x.tt));
+  veCho();
+  const hn = homNay(), all = D.items, mo = all.filter(x => !XONG.includes(x.tt)), c = choCua();
   $('#k1').textContent = mo.filter(x => x.con >= 0 && x.con <= 30).length;
-  $('#k2').textContent = mo.filter(x => x.con < 0 && x.con >= -60).length;
+  $('#k2').textContent = mo.filter(x => x.con <= 15).length;
   $('#k3').textContent = all.filter(x => x.tt === 'Hẹn gọi lại' && soNgay(x.hen) != null && soNgay(x.hen) <= hn).length;
-  $('#k4').textContent = all.filter(x => x.tt === 'Đồng ý tái tục' && x.con >= -60).length;
+  $('#k4').textContent = all.filter(x => x.tt === 'Đồng ý tái tục').length;
   const lb = { goi: 'Cần gọi', hen: 'Hẹn gọi lại', xong: 'Đã xử lý', all: 'Tất cả' };
   $$('#tF .pill').forEach(p => { p.textContent = lb[p.dataset.f] + ' · ' + nhom(p.dataset.f).length; p.classList.toggle('on', p.dataset.f === F); });
   const q = norm($('#tFind').value);
@@ -230,7 +252,7 @@ function render() {
   if (!ds.length) { $('#tList').innerHTML = `<div class="empty">${F === 'goi' ? 'Không có khách cần gọi trong 30 ngày tới.' : 'Không có hồ sơ.'}</div>`; return; }
   $('#tList').innerHTML = ds.slice(0, 300).map(x => {
     const [c, t] = han(x), henToi = x.tt === 'Hẹn gọi lại' && soNgay(x.hen) != null && soNgay(x.hen) <= hn;
-    return `<div class="tc ${!XONG.includes(x.tt) ? (x.con < 0 ? 'qua' : x.con <= 15 ? 'hot' : '') : ''}">
+    return `<div class="tc ${!XONG.includes(x.tt) && x.con <= 15 ? 'hot' : ''}">
       <div class="top"><span class="t">${esc(x.kh)}</span><span class="chip ${c}">${esc(t)}</span></div>
       ${x.khBh ? `<div class="s">Tên trên đơn bảo hiểm: <b>${esc(x.khBh)}</b></div>` : ''}
       ${x.canKiem ? '<div class="can-kiem">Cần kiểm · xác nhận lại tên khách và xe khi gọi</div>' : ''}
@@ -239,8 +261,8 @@ function render() {
       ${x.nh ? `<div class="s">Ngân hàng cho vay <b>${esc(x.nh)}</b></div>` : ''}
       <div class="s"><span class="chip ${ttCls(x.tt)}">${esc(x.tt)}</span>${x.tt === 'Hẹn gọi lại' && x.hen ? ` <b style="color:var(--${henToi ? 'bad' : 'warn'})">Hẹn ${esc(x.hen)}</b>` : ''}${x.hieuLuc ? ` · hiệu lực mới <b class="mono">${esc(x.hieuLuc)}</b>` : ''}${x.dvMoi ? ' · ' + esc(x.dvMoi) : ''}</div>
       ${x.ghi ? `<div class="s">${esc(x.ghi)}</div>` : ''}
-      ${x.nguoi ? `<div class="moi">${esc(x.nguoi)} · ${esc(x.suaLuc)}${x.lan ? ' · đã gọi ' + x.lan + ' lần' : ''}</div>` : ''}
-      <div class="act">${x.sdt ? `<a class="btn" href="tel:${esc(x.sdt)}">Gọi ${esc(x.sdt)}</a>` : '<span class="btn" aria-disabled="true" style="opacity:.5">Chưa có SĐT</span>'}
+      <div class="moi">${x.bam ? 'Đã bấm gọi ' + x.bam + ' lần · gần nhất ' + esc(tenGon(x.bamNguoi)) + ' ' + esc(x.bamLuc) : 'Chưa ai bấm gọi'}${x.nguoi ? ' · cập nhật ' + esc(tenGon(x.nguoi)) + ' ' + esc(x.suaLuc) : ''}</div>
+      <div class="act">${x.sdt ? `<a class="btn${c && c.ma !== x.ma ? ' khoa' : ''}" href="tel:${esc(x.sdt)}" data-goi="${esc(x.ma)}">Gọi ${esc(x.sdt)}</a>` : '<span class="btn" aria-disabled="true" style="opacity:.5">Chưa có SĐT</span>'}
         <button class="btn pri" type="button" data-ma="${esc(x.ma)}">Ghi kết quả</button></div>
     </div>`;
   }).join('') + (ds.length > 300 ? `<div class="empty">Hiện 300/${ds.length} hồ sơ. Dùng ô tìm để lọc.</div>` : '');
@@ -260,8 +282,10 @@ function mo(x) {
     ['VCX cũ', `<b class="mono">${x.vcx ? num(x.vcx) : '—'}</b>`], ['TNDS cũ', `<b class="mono">${x.tnds ? num(x.tnds) : '—'}</b>`],
     ['Ngân hàng cho vay', `<b>${esc(x.nh || 'Không có')}</b>`], ['Sale', `<b>${esc(x.sale || '—')}</b>`]]
     .map(([k, v]) => `<div><span class="lbl">${k}</span>${v}</div>`).join('');
-  $('#dGoi').hidden = !x.sdt; $('#dGoi').href = 'tel:' + (x.sdt || ''); $('#dGoi').textContent = 'Gọi ' + (x.sdt || '');
-  $('#dLan').textContent = x.nguoi ? 'Cập nhật gần nhất: ' + x.nguoi + ' · ' + x.suaLuc + (x.lan ? ' · đã gọi ' + x.lan + ' lần' : '') : '';
+  $('#dGoi').hidden = !x.sdt; $('#dGoi').href = 'tel:' + (x.sdt || ''); $('#dGoi').textContent = 'Gọi ' + (x.sdt || ''); $('#dGoi').dataset.goi = x.ma;
+  $('#dLan').textContent = [x.bam ? 'Đã bấm gọi ' + x.bam + ' lần · gần nhất ' + tenGon(x.bamNguoi) + ' ' + x.bamLuc : '',
+    x.nguoi ? 'Cập nhật gần nhất: ' + tenGon(x.nguoi) + ' · ' + x.suaLuc : ''].filter(Boolean).join(' · ');
+  hienCho();
   $('#fTt').innerHTML = D.trangThai.map(s => `<button class="pill${s === x.tt ? ' on' : ''}" type="button" data-v="${esc(s)}">${esc(s)}</button>`).join('');
   $('#fHen').value = sangInput(x.hen); $('#fGhi').value = x.ghi || '';
   $('#fHl').value = sangInput(x.hieuLuc || x.hetHan);
@@ -273,13 +297,19 @@ function mo(x) {
 function hienTheoTt(tt) { $('#fHenBox').hidden = tt !== 'Hẹn gọi lại'; $('#fMoi').hidden = tt !== 'Đồng ý tái tục'; }
 $('#fTt').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $$('#fTt .pill').forEach(x => x.classList.toggle('on', x === b)); hienTheoTt(b.dataset.v); };
 ['#fVcx', '#fTnds'].forEach(id => { $(id).onblur = e => { const n = Number(e.target.value.replace(/[^\d]/g, '')); e.target.value = n ? num(n) : ''; }; });
-$('#dClose').onclick = () => { $('#dlg').hidden = true; };
-$('#dlg').onclick = e => { if (e.target.id === 'dlg') $('#dlg').hidden = true; };
+function dong() {
+  const c = choCua();
+  $('#dlg').hidden = true;
+  if (c && cur && c.ma === cur.ma) toast('Nhớ ghi kết quả cuộc gọi: ' + c.kh, 1);
+}
+$('#dClose').onclick = dong;
+$('#dlg').onclick = e => { if (e.target.id === 'dlg') dong(); };
 $('#dSave').onclick = () => {
   const x = cur; if (!x) return;
   const tt = ($('#fTt .pill.on') || {}).dataset?.v;
   if (!tt) return toast('Vui lòng chọn kết quả gọi.', 1);
-  const d = { tt, ghi: $('#fGhi').value.trim() };
+  const d = { tt, ghi: $('#fGhi').value.trim() }, c = choCua();
+  if (c && c.ma === x.ma) d.goi = { k: c.k, luc: c.luc }; // kèm lượt bấm Gọi (lỡ chưa gửi được thì máy chủ ghi luôn)
   if (tt === 'Hẹn gọi lại') { d.hen = tuInput($('#fHen').value); if (!d.hen) return toast('Vui lòng chọn ngày hẹn gọi lại.', 1); }
   if (tt === 'Đồng ý tái tục') {
     d.hieuLuc = tuInput($('#fHl').value);
@@ -288,14 +318,64 @@ $('#dSave').onclick = () => {
     d.vcxMoi = Number($('#fVcx').value.replace(/[^\d]/g, '')) || ''; d.tndsMoi = Number($('#fTnds').value.replace(/[^\d]/g, '')) || '';
   }
   busy($('#dSave'), 'Đang lưu', async () => {
-    try { await call('ttbSave', auth, x.ma, d); $('#dlg').hidden = true; toast('Đã lưu · ' + tt); await load(); }
+    try { await call('ttbSave', auth, x.ma, d); if (d.goi) luuCho(null); $('#dlg').hidden = true; toast('Đã lưu · ' + tt); await load(); }
     catch (e) { toast(String(e), 1); if (/Mã chưa đúng/.test(String(e))) { phien.del(KEY); auth = null; $('#dlg').hidden = true; showLogin(); } }
   });
 };
 
-/* Mở lại sau hơn 1 phút → tải danh sách mới (người khác có thể vừa cập nhật) */
+/* ---------- v1.16 · Bấm Gọi: ghi nhật ký, mở sẵn khung ghi kết quả, khóa gọi khách khác ---------- */
+function luuCho(v) { cho = v; if (v) store.set(CHO, v); else store.del(CHO); if (D) render(); }
+const maLuot = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+/* Gửi nhật ký "Bấm gọi". keepalive: trang chuyển sang trình gọi điện vẫn gửi được; lỡ mất thì lần mở lại gửi lại (máy chủ không ghi trùng) */
+function guiLuot(p) {
+  if (!p || p.gui || !auth) return;
+  try {
+    fetch(window.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true, redirect: 'follow', credentials: 'omit',
+      body: JSON.stringify({ fn: 'ttbGoi', args: [auth, p.ma, p.k, p.luc] }) })
+      .then(r => r.json()).then(j => { if (j && j.ok && cho && cho.k === p.k) { cho.gui = true; store.set(CHO, cho); } }).catch(() => {});
+  } catch (e) {}
+}
+function veCho() {
+  const c = choCua(), b = $('#choBar');
+  if (!c) { b.hidden = true; return; }
+  b.innerHTML = `<span>Chưa ghi kết quả cuộc gọi<br><b>${esc(c.kh)}</b> · bấm gọi ${gioPhut(c.luc)}</span><button class="btn pri sm" type="button" id="choMo">Ghi kết quả</button>`;
+  b.hidden = false;
+}
+function hienCho() {
+  const c = choCua(), n = $('#dCho');
+  if (!c || !cur || c.ma !== cur.ma) { n.hidden = true; return; }
+  n.innerHTML = `<span>Đã bấm gọi lúc ${gioPhut(c.luc)} · vui lòng ghi kết quả.</span><button type="button" id="dNham">Bấm nhầm, chưa gọi</button>`;
+  n.hidden = false;
+}
+function moCho() { const c = choCua(), x = c && D && D.items.find(i => i.ma === c.ma); if (x) mo(x); return !!x; }
+document.addEventListener('click', e => {
+  if (e.target.closest('#choMo')) return moCho();
+  if (e.target.closest('#dNham')) return nham();
+  const a = e.target.closest('a[data-goi]'); if (!a || !D || !auth) return;
+  const x = D.items.find(i => i.ma === a.dataset.goi); if (!x) return;
+  const c = choCua();
+  if (c && c.ma !== x.ma) { e.preventDefault(); toast('Vui lòng ghi kết quả cuộc gọi trước: ' + c.kh, 1); moCho(); return; }
+  if (c && !c.gui) guiLuot(c); // lượt cũ chưa gửi được (gọi lại cùng khách)
+  const p = { ma: x.ma, kh: x.kh, k: maLuot(), luc: Date.now(), gui: false, ten: auth.ten };
+  luuCho(p); guiLuot(p);
+  // để trình duyệt mở trình gọi điện (tel:) · khung ghi kết quả mở sẵn, quay lại là ghi
+  if ($('#dlg').hidden || !cur || cur.ma !== x.ma) setTimeout(() => mo(x), 400); else hienCho();
+});
+function nham() {
+  const c = choCua(); if (!c) return;
+  if (!confirm('Bấm nhầm, chưa gọi ' + c.kh + '?')) return;
+  busy($('#dSave'), 'Đang lưu', async () => {
+    try { await call('ttbNham', auth, c.ma, { k: c.k, luc: c.luc }); luuCho(null); $('#dlg').hidden = true; toast('Đã hủy lượt gọi'); await load(); }
+    catch (e) { toast(String(e), 1); }
+  });
+}
+
+/* Quay lại trang: lượt gọi chưa gửi thì gửi lại, mở khung ghi kết quả · hơn 1 phút → tải danh sách mới (người khác có thể vừa cập nhật) */
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !auth || $('#vApp').hidden || !$('#dlg').hidden || Date.now() - lastLoad < 60000) return;
+  if (document.visibilityState !== 'visible' || !auth || $('#vApp').hidden) return;
+  const c = choCua();
+  if (c) { guiLuot(c); if ($('#dlg').hidden) moCho(); }
+  if (!$('#dlg').hidden || Date.now() - lastLoad < 60000) return;
   load();
 });
 

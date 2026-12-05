@@ -1,6 +1,6 @@
 # Phòng Kinh Doanh · VinFast SAMCO Bình Tân (trước đây: App Sale)
 
-https://kinhdoanh.vinfastsamcobinhtan.com · bản **v1.12** (link cũ sale.vinfastsamcobinhtan.com tự chuyển sang)
+https://kinhdoanh.vinfastsamcobinhtan.com · bản **v1.16** (link cũ sale.vinfastsamcobinhtan.com tự chuyển sang)
 
 ## Kiến trúc
 Giao diện (GitHub Pages) → Apps Script (link `/exec` trong `config.js`) → Google Sheet + Drive.
@@ -12,7 +12,7 @@ Dùng bộ chung `samco-core/v1`.
 |---|---|---|
 | `/` | Sale (điện thoại) | Đăng nhập PIN 4 số · Bảo hiểm (từ v1.14 cavet cập nhật trên Sheet cavet) |
 | `/quanly` | Giang (máy tính) | Xử lý bảo hiểm 5 bước · Tái tục · Theo dõi cavet (đồng bộ Sheet cavet) · Nhập xe từ hóa đơn · Tờ trình |
-| `/taituc` | Bên bảo hiểm (v1.15) | Tên người gọi + mã 4 số `PIN_TAI_TUC` · danh sách tái tục · gọi 1 chạm · ghi kết quả |
+| `/taituc` | Bên bảo hiểm (v1.15) | Tên người gọi + mã 4 số `PIN_TAI_TUC` · danh sách tái tục (chưa hết hạn) · gọi 1 chạm · bấm Gọi phải ghi kết quả (v1.16) |
 | `/laithu` | link cũ | Tự chuyển sang Xe Demo |
 
 ## File
@@ -27,7 +27,7 @@ Dùng bộ chung `samco-core/v1`.
 | `CNAME` | Tên miền |
 
 ## Google Sheet "PHÒNG KINH DOANH – DỮ LIỆU" (trước: APP SALE – DỮ LIỆU · không chia sẻ: có PIN, SĐT)
-`XE` · `LOG_CAVET` · `BAO_HIEM` · `BH_CU` · `TAI_TUC` · `_BangPhiBH` · `_DanhMuc` (nhân viên, PIN, SĐT cột G) · `_CauHinh` · báo cáo tháng `BC_BaoHiem_…` (`BC_Cavet_…` cũ, từ v1.14 không tạo nữa)
+`XE` · `LOG_CAVET` · `BAO_HIEM` · `BH_CU` · `TAI_TUC` · `TAI_TUC_LOG` (nhật ký gọi, v1.16) · `_BangPhiBH` · `_DanhMuc` (nhân viên, PIN, SĐT cột G) · `_CauHinh` · báo cáo tháng `BC_BaoHiem_…` (`BC_Cavet_…` cũ, từ v1.14 không tạo nữa)
 
 ## Cập nhật
 1. Sửa Apps Script → Lưu → Triển khai → Quản lý các bản triển khai → bút chì → **Phiên bản mới** → Triển khai. Link `/exec` giữ nguyên.
@@ -35,6 +35,8 @@ Dùng bộ chung `samco-core/v1`.
 3. Đổi link Apps Script: chỉ sửa `config.js`.
 
 ## Phiên bản
+- v1.16 (05/12/2026): kiểm soát gọi tái tục. Trang `/taituc`: bấm Gọi ghi nhật ký (gửi kèm `keepalive`, gửi lại không trùng), khung ghi kết quả tự mở, chưa ghi thì khóa nút Gọi khách khác (thanh cam nhắc, nhớ trên máy), nút "Bấm nhầm, chưa gọi"; mỗi khách hiện số lần bấm gọi, người và giờ gần nhất. Tab Tái tục (Quản lý): lọc **Cần nhắc** (chưa ai gọi / gọi chưa ghi kết quả / quá hẹn), chip đỏ, thẻ **Người gọi** (hôm nay · 7 · 30 ngày, theo ngày, nhật ký gần đây). App chỉ biết đã bấm Gọi, không biết cuộc gọi có kết nối.
+- v1.15.1 (04/12/2026): trang `/taituc` không hiện hồ sơ đã hết hạn; ô KPI thứ 2 đổi thành "Còn ≤ 15 ngày".
 - v1.12 (12/2026): lưu trữ năm cũ giữ hồ sơ bảo hiểm còn trong vòng tái tục (đến khi kỳ mới nhất hết hạn quá 60 ngày); bỏ SĐT sale viết sẵn trong code; chân trang hiện phiên bản máy chủ (samco-core v1.2); bộ đọc Excel SheetJS 0.20.3, chỉ tải khi nạp file; báo cáo bảo hiểm tháng ghi nhanh hơn (định dạng gộp); dọn menu Sheet.
 - v1.6 (17/11/2026): trang Quản lý thêm tab Tờ trình (`totrinh.js`): soạn 5 loại tờ trình và giấy đề nghị xuất kho, xem trước khổ A4, sổ tờ trình, tạo file Word. Sửa nút "Đăng ký thay sale" không mở được.
 - v1.5 (17/11/2026): đăng nhập bàn phím số 4 số tự vào; tab Bảo hiểm lên đầu; mở nhanh hơn; báo cáo bảo hiểm thêm cột Nhân viên bán hàng; bỏ phần lái thử cũ (LaiThu.gs, tab cũ); mã quản lý 4 số; sao lưu hằng tuần, sheet _Log.

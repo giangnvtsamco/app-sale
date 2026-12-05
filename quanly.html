@@ -56,6 +56,10 @@
   .tuc td{vertical-align:top}.tuc tbody tr{cursor:pointer}.tuc tbody tr:hover td{background:var(--paper-2)}
   .tuc-hot td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
   #tucTt .pill{min-height:38px}
+  .goi-card{display:flex;flex-direction:column;gap:10px}
+  .goi-card .tbl td,.goi-card .tbl th{padding:7px 10px}
+  .goi-card details summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);padding:2px 0}
+  .goi-card .tr-tong td{font-weight:800;border-top:1.5px solid var(--line)}
   /* Tờ trình */
   .tt-grid{display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,1fr);gap:16px;align-items:start}
   @media (max-width:1100px){.tt-grid{grid-template-columns:1fr}}
@@ -247,6 +251,7 @@
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <div class="pills" id="tucF">
         <button class="pill on" type="button" data-f="sap">30 ngày tới</button>
+        <button class="pill" type="button" data-f="nhac">Cần nhắc</button>
         <button class="pill" type="button" data-f="xn">Cần xác nhận</button>
         <button class="pill" type="button" data-f="xong">Đã xử lý</button>
         <button class="pill" type="button" data-f="all">Tất cả</button>
@@ -256,6 +261,29 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap" id="tucKpi"></div>
     <div class="hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Trang cho bên bảo hiểm: <b class="mono">kinhdoanh.vinfastsamcobinhtan.com/taituc</b> · mã 4 số: <span class="mono">PIN_TAI_TUC</span> ở _CauHinh
       <button class="btn sm out" type="button" id="tucLink">Sao chép link</button></div>
+    <!-- v1.16 · Người gọi: thống kê từ nhật ký TAI_TUC_LOG -->
+    <div class="card goi-card" id="tucGoiCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="sect">Người gọi</span>
+        <div class="pills" id="tucGoiR">
+          <button class="pill on" type="button" data-r="0">Hôm nay</button>
+          <button class="pill" type="button" data-r="6">7 ngày</button>
+          <button class="pill" type="button" data-r="29">30 ngày</button>
+        </div>
+      </div>
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>Người gọi</th><th style="text-align:right">Bấm gọi</th><th style="text-align:right">Ghi kết quả</th><th style="text-align:right">Đồng ý</th><th style="text-align:right">Bấm nhầm</th></tr></thead>
+        <tbody id="tucGoiBody"></tbody>
+      </table></div>
+      <div id="tucChuaGhi"></div>
+      <details id="tucNgayBox"><summary>Theo ngày</summary><div class="tbl-wrap" style="margin-top:6px"><table class="tbl">
+        <thead><tr><th>Ngày</th><th>Người gọi</th><th style="text-align:right">Bấm gọi</th><th style="text-align:right">Ghi kết quả</th><th style="text-align:right">Đồng ý</th><th style="text-align:right">Bấm nhầm</th></tr></thead>
+        <tbody id="tucNgayBody"></tbody></table></div></details>
+      <details><summary>Nhật ký gần đây</summary><div class="tbl-wrap" style="margin-top:6px"><table class="tbl">
+        <thead><tr><th>Lúc</th><th>Người gọi</th><th>Việc</th><th>Khách hàng</th><th>Kết quả</th></tr></thead>
+        <tbody id="tucNkBody"></tbody></table></div></details>
+      <span class="hint">App chỉ biết người gọi đã bấm nút Gọi trên trang, không biết cuộc gọi có kết nối hay không.</span>
+    </div>
     <div class="tbl-wrap">
       <table class="tbl tuc">
         <thead><tr><th>Hết hạn</th><th>Khách hàng</th><th>SĐT</th><th>Xe · Sale</th><th>Đơn vị cũ</th><th style="text-align:right">VCX · TNDS</th><th>Kết quả gọi</th></tr></thead>
@@ -416,7 +444,7 @@ $('#lgBtn').onclick = () => busy($('#lgBtn'), 'Đang kiểm tra', async () => {
 $('#lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
 // đủ 4 số là tự vào, không cần bấm nút
 $('#lgPin').addEventListener('input', () => { if (/^\d{4}$/.test($('#lgPin').value.trim()) && !$('#lgBtn').disabled) $('#lgBtn').click(); });
-appFoot('Phòng Kinh Doanh · Quản lý', '1.15.0', $('#appFoot'));
+appFoot('Phòng Kinh Doanh · Quản lý', '1.16', $('#appFoot'));
 $('#btnOut').onclick = () => { try { sessionStorage.removeItem('appsale_admin'); } catch (e) {} PIN = ''; showLogin(); };
 
 /* v1.9.1: nhớ trạng thái màn hình (tab, bộ lọc, bản nháp) để trình duyệt tải lại trang thì mở đúng chỗ cũ.
@@ -756,7 +784,7 @@ $('#xlsOut').addEventListener('click', e => {
  * Hết hạn = ngày kích hoạt + 1 năm. "30 ngày tới": chưa xử lý, hết hạn trong 30 ngày (kể cả đã quá hạn). ≤ 15 ngày tô nổi.
  * Đồng ý tái tục: ghi hiệu lực mới + đơn vị + VCX/TNDS mới → app tự tạo kỳ năm sau.
  * v1.9.1: xe đã quá hạn không hiện ở "30 ngày tới" (chỉ còn trong "Tất cả"); nhớ bộ lọc, ô tìm, bản nháp khi trang tải lại. */
-let TQ = null, tucF = nhoDoc().tucF || 'sap', tucCur = null, tucNhapMo = true;
+let TQ = null, tucF = nhoDoc().tucF || 'sap', tucCur = null, tucNhapMo = true, tucR = Number(nhoDoc().tucR) || 0;
 const TUC_XONG = ['Đồng ý tái tục', 'Từ chối'];
 const tucXn = x => !['Chắc chắn', 'Giang xác nhận'].includes(x.ghep);
 async function loadTuc() {
@@ -780,15 +808,20 @@ function renderTuc() {
   const mo = all.filter(x => !TUC_XONG.includes(x.tt));
   const k = { d15: mo.filter(x => x.con >= 0 && x.con <= 15).length,
     d30: mo.filter(x => x.con > 15 && x.con <= 30).length, xn: all.filter(x => tucXn(x) && x.con >= 0).length };
+  const nh = t => all.filter(x => x.nhac === t).length, nChua = nh('Chưa ai gọi'), nGhi = nh('Gọi chưa ghi kết quả'), nHen = nh('Quá hẹn gọi lại');
   $('#tucKpi').innerHTML = `<span class="chip warn">${k.d15} xe ≤ 15 ngày</span>
-    <span class="chip acc">${k.d30} xe 16–30 ngày</span>${k.xn ? `<span class="chip mute">${k.xn} hồ sơ cần xác nhận</span>` : ''}`;
+    <span class="chip acc">${k.d30} xe 16–30 ngày</span>${k.xn ? `<span class="chip mute">${k.xn} hồ sơ cần xác nhận</span>` : ''}
+    ${nChua ? `<span class="chip bad">${nChua} khách ≤ ${TQ.nhacNgay || 15} ngày chưa ai gọi</span>` : ''}${nGhi ? `<span class="chip bad">${nGhi} gọi chưa ghi kết quả</span>` : ''}${nHen ? `<span class="chip warn">${nHen} quá hẹn gọi lại</span>` : ''}`;
+  const nNhac = nChua + nGhi + nHen, pN = $('#tucF [data-f="nhac"]'); pN.textContent = 'Cần nhắc' + (nNhac ? ' · ' + nNhac : '');
+  renderGoi();
   let ds = all;
+  if (tucF === 'nhac') ds = all.filter(x => x.nhac);
   if (tucF === 'sap') ds = mo.filter(x => x.con >= 0 && x.con <= 30);
   if (tucF === 'xn') ds = all.filter(x => tucXn(x) && x.con >= 0);
   if (tucF === 'xong') ds = all.filter(x => TUC_XONG.includes(x.tt));
   if (q) ds = ds.filter(x => norm([x.kh, x.khBh, x.sdt, x.vin, x.sale].join(' ')).includes(q));
   $('#tucNapHint').textContent = TQ.coBhCu ? 'Đã có ' + TQ.coBhCu + ' hồ sơ cũ (T11/2025 → T10/2026). Nạp lại chỉ thêm hồ sơ chưa có.' : 'Nạp file BH_CU.xlsx (T11/2025 → T10/2026). Chỉ thêm hồ sơ chưa có.';
-  if (!ds.length) { $('#tucBody').innerHTML = `<tr><td colspan="7"><div class="empty">${tucF === 'sap' ? 'Không có xe sắp hết hạn trong 30 ngày tới.' : 'Không có hồ sơ.'}</div></td></tr>`; return; }
+  if (!ds.length) { $('#tucBody').innerHTML = `<tr><td colspan="7"><div class="empty">${tucF === 'sap' ? 'Không có xe sắp hết hạn trong 30 ngày tới.' : tucF === 'nhac' ? 'Không có khách cần nhắc.' : 'Không có hồ sơ.'}</div></td></tr>`; return; }
   $('#tucBody').innerHTML = ds.slice(0, 400).map(x => {
     const [c, t] = tucHan(x);
     return `<tr data-ma="${esc(x.ma)}" class="${!TUC_XONG.includes(x.tt) && x.con <= 15 ? 'tuc-hot' : ''}">
@@ -798,14 +831,34 @@ function renderTuc() {
       <td>${esc(x.xe || '—')}<span class="sub2">${esc(x.sale || '')}</span></td>
       <td>${esc(x.dv)}<span class="sub2">Kích hoạt ${esc(x.kichHoat)} · ${esc(x.nguon)}</span></td>
       <td class="mono" style="text-align:right">${x.vcx ? num(x.vcx) : '—'}<span class="sub2">${x.tnds ? num(x.tnds) : '—'}</span></td>
-      <td><span class="chip ${x.tt === 'Chưa gọi' ? 'mute' : TUC_XONG.includes(x.tt) ? 'ok' : 'warn'}">${esc(x.tt)}</span>
-        ${x.hen && x.tt === 'Hẹn gọi lại' ? `<span class="sub2">Hẹn ${esc(x.hen)}</span>` : ''}${x.hieuLuc ? `<span class="sub2">Hiệu lực ${esc(x.hieuLuc)}${x.vcxMoi ? ' · VCX ' + num(x.vcxMoi) : ''}${x.tndsMoi ? ' · TNDS ' + num(x.tndsMoi) : ''}</span>` : ''}${x.dvMoi ? `<span class="sub2">→ ${esc(x.dvMoi)}</span>` : ''}${x.ghi ? `<span class="sub2">${esc(x.ghi)}</span>` : ''}${x.nguoi ? `<span class="sub2 muted">${esc(x.nguoi)} · ${esc(x.suaLuc)}</span>` : ''}</td>
+      <td>${x.nhac ? `<span class="chip ${x.nhac === 'Quá hẹn gọi lại' ? 'warn' : 'bad'}" style="margin-bottom:4px">${esc(x.nhac)}</span><br>` : ''}<span class="chip ${x.tt === 'Chưa gọi' ? 'mute' : TUC_XONG.includes(x.tt) ? 'ok' : 'warn'}">${esc(x.tt)}</span>
+        ${x.hen && x.tt === 'Hẹn gọi lại' ? `<span class="sub2">Hẹn ${esc(x.hen)}</span>` : ''}${x.hieuLuc ? `<span class="sub2">Hiệu lực ${esc(x.hieuLuc)}${x.vcxMoi ? ' · VCX ' + num(x.vcxMoi) : ''}${x.tndsMoi ? ' · TNDS ' + num(x.tndsMoi) : ''}</span>` : ''}${x.dvMoi ? `<span class="sub2">→ ${esc(x.dvMoi)}</span>` : ''}${x.ghi ? `<span class="sub2">${esc(x.ghi)}</span>` : ''}${x.bam ? `<span class="sub2 muted">Bấm gọi ${x.bam} lần · ${esc(x.bamNguoi)} ${esc(x.bamLuc)}</span>` : ''}${x.nguoi ? `<span class="sub2 muted">Cập nhật ${esc(x.nguoi)} · ${esc(x.suaLuc)}</span>` : ''}</td>
     </tr>`;
   }).join('') + (ds.length > 400 ? `<tr><td colspan="7"><div class="empty">Hiện 400/${ds.length} hồ sơ. Dùng ô tìm để lọc.</div></td></tr>` : '');
 }
 $('#tucF').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; tucF = b.dataset.f; nhoGhi({ tucF }); $$('#tucF .pill').forEach(x => x.classList.toggle('on', x === b)); renderTuc(); };
 $('#tucFind').oninput = () => { nhoGhi({ tucQ: $('#tucFind').value }); TQ && renderTuc(); };
 $('#tucLink').onclick = () => copyText('https://kinhdoanh.vinfastsamcobinhtan.com/taituc');
+/* v1.16 · Người gọi: cộng theo khoảng ngày (Hôm nay / 7 / 30 ngày) từ thống kê máy chủ gửi */
+function renderGoi() {
+  const G = TQ.goi || { ngay: [], chuaGhi: [], nhatKy: [] };
+  $$('#tucGoiR .pill').forEach(p => p.classList.toggle('on', Number(p.dataset.r) === tucR));
+  const ds = G.ngay.filter(x => x.n >= -tucR), ng = {}, tong = { bam: 0, ghi: 0, dy: 0, nham: 0 };
+  ds.forEach(x => { const o = ng[x.ai] || (ng[x.ai] = { ai: x.ai, bam: 0, ghi: 0, dy: 0, nham: 0 }); ['bam', 'ghi', 'dy', 'nham'].forEach(k => { o[k] += x[k]; tong[k] += x[k]; }); });
+  const rows = Object.values(ng).sort((a, b) => b.bam - a.bam || b.ghi - a.ghi);
+  const td = (n, cls) => `<td class="mono" style="text-align:right${cls ? ';color:var(--' + cls + ')' : ''}">${n || '—'}</td>`;
+  const tenR = { 0: 'hôm nay', 6: '7 ngày qua', 29: '30 ngày qua' }[tucR];
+  $('#tucGoiBody').innerHTML = rows.length ? rows.map(o => `<tr><td><b>${esc(o.ai)}</b></td>${td(o.bam)}${td(o.ghi, o.ghi < o.bam - o.nham ? 'warn' : '')}${td(o.dy, 'ok')}${td(o.nham)}</tr>`).join('')
+    + (rows.length > 1 ? `<tr class="tr-tong"><td>Tổng</td>${td(tong.bam)}${td(tong.ghi)}${td(tong.dy)}${td(tong.nham)}</tr>` : '')
+    : `<tr><td colspan="5"><div class="empty">Chưa có lượt gọi nào ${tenR}.</div></td></tr>`;
+  $('#tucChuaGhi').innerHTML = G.chuaGhi.length ? `<div class="hint" style="color:var(--bad);font-weight:600">Bấm gọi nhưng chưa ghi kết quả: ${G.chuaGhi.map(c => esc(c.ai) + ' → ' + esc(c.kh) + ' (' + esc(c.luc) + ')').join(' · ')}</div>` : '';
+  $('#tucNgayBox').hidden = tucR === 0;
+  $('#tucNgayBody').innerHTML = ds.length ? ds.map(x => `<tr><td class="mono">${esc(x.d)}</td><td>${esc(x.ai)}</td>${td(x.bam)}${td(x.ghi)}${td(x.dy, 'ok')}${td(x.nham)}</tr>`).join('')
+    : '<tr><td colspan="6"><div class="empty">Chưa có dữ liệu.</div></td></tr>';
+  $('#tucNkBody').innerHTML = G.nhatKy.length ? G.nhatKy.map(x => `<tr><td class="mono">${esc(x.luc)}</td><td>${esc(x.ai)}</td><td>${esc(x.viec)}</td><td>${esc(x.kh)}</td><td>${esc(x.kq)}</td></tr>`).join('')
+    : '<tr><td colspan="5"><div class="empty">Chưa có nhật ký.</div></td></tr>';
+}
+$('#tucGoiR').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; tucR = Number(b.dataset.r); nhoGhi({ tucR }); TQ && renderGoi(); };
 /* Bản nháp khung ghi kết quả: lưu mỗi lần chọn / gõ; mở lại khi trang tải lại; xóa khi Lưu hoặc Đóng */
 function tucNhapLay() {
   return { ma: tucCur && tucCur.ma, tt: ($('#tucTt .pill.on') || {}).dataset?.v || '', hen: $('#tucHen').value, dv: $('#tucDv').value, ghi: $('#tucGhi').value,
@@ -841,7 +894,8 @@ function tucMo(x) {
       <div><span class="lbl">VCX</span><b class="mono">${x.vcx ? num(x.vcx) : '—'}</b></div><div><span class="lbl">TNDS</span><b class="mono">${x.tnds ? num(x.tnds) : '—'}</b></div></div>
     ${x.sdt ? `<a class="btn block" href="tel:${esc(x.sdt)}" style="margin-top:10px">Gọi ${esc(x.sdt)}</a>` : ''}
     ${x.ghiBh || x.ghiGhep ? `<div class="hint" style="margin-top:6px">${esc([x.ghiBh, x.ghiGhep].filter(Boolean).join(' · '))}</div>` : ''}
-    ${x.lan ? `<div class="hint">Đã gọi ${x.lan} lần · gần nhất ${esc(x.goiLuc)}</div>` : ''}${x.nguoi ? `<div class="hint">Cập nhật gần nhất: ${esc(x.nguoi)} · ${esc(x.suaLuc)}</div>` : ''}`;
+    ${x.nhac ? `<div class="hint" style="color:var(--bad);font-weight:600">${esc(x.nhac)}</div>` : ''}
+    ${x.bam ? `<div class="hint">Bấm gọi ${x.bam} lần · gần nhất ${esc(x.bamNguoi)} ${esc(x.bamLuc)}</div>` : ''}${x.nguoi ? `<div class="hint">Cập nhật gần nhất: ${esc(x.nguoi)} · ${esc(x.suaLuc)}</div>` : ''}`;
   $('#tucTt').innerHTML = TQ.trangThai.map(s => `<button class="pill${s === x.tt ? ' on' : ''}" type="button" data-v="${esc(s)}">${esc(s)}</button>`).join('');
   $('#tucHen').value = x.hen || ''; $('#tucGhi').value = x.ghi || '';
   $('#tucHl').value = x.hieuLuc || x.hetHan; $('#tucVcx').value = x.vcxMoi ? num(x.vcxMoi) : ''; $('#tucTnds').value = x.tndsMoi ? num(x.tndsMoi) : '';
