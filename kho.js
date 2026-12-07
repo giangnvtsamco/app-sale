@@ -206,7 +206,10 @@
     const t = K.ton.find(x => x.ma === ma), d = K.dm.find(x => x.ma === ma);
     return t || d ? { ma, ten: (t && t.ten) || d.ten, dvt: (t && t.dvt) || (d && d.dvt) || '', ton: t ? t.ton : null, cho: t ? t.cho : null, gia: t ? t.gia : d.gia, giaBan: (d && d.gia) || (t && t.giaBan) || (t && t.gia) || 0 } : null;
   }
+  /* Gợi ý mã SP (goiy.js, thay datalist tự đóng): mã còn trong kho + danh mục PK */
+  const nguonMa = () => { const seen = {}, o = []; K.ton.forEach(t => { seen[t.ma] = 1; o.push({ ma: t.ma, ten: t.ten, phu: 'tồn ' + fm(t.ton) }); }); K.dm.forEach(d => { if (!seen[d.ma]) o.push({ ma: d.ma, ten: d.ten, phu: 'chưa có trong kho' }); }); return o; };
   function bangMon(box, F, cot, onChange) {
+    if (!box.dataset.gy && window.goiYMa) { box.dataset.gy = '1'; window.goiYMa(box, 'input[data-k="ma"]', nguonMa); }
     const C = [['ma', 'Mã SP', 130], ['ten', 'Tên', 0], ['dvt', 'ĐVT', 56], ['sl', 'SL', 52, 1]]
       .concat(cot.includes('gia') ? [['gia', cot.includes('vat') ? 'Đơn giá chưa VAT' : 'Đơn giá', 104, 1]] : [])
       .concat(cot.includes('vat') ? [['vat', 'Thuế %', 54, 1]] : [])
@@ -223,7 +226,7 @@
           return `<tr><td class="muted small">${i + 1}</td>` + C.map(c => {
             const v = r[c[0]];
             if (c[0] === 'vt') return `<td><select class="inp" data-r="${i}" data-k="vt">${CHO.map(x => `<option value="${x[0]}"${(r.vt || 'kho') === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></td>`;
-            return `<td><input class="inp${c[3] ? ' mono' : ''}" data-r="${i}" data-k="${c[0]}" value="${esc(c[3] ? (v ? fm(v) : '') : (v == null ? '' : v))}"${c[3] ? ' inputmode="decimal" style="text-align:right"' : ''}${c[0] === 'ma' ? ' list="khDm" autocomplete="off"' : ''}>` +
+            return `<td><input class="inp${c[3] ? ' mono' : ''}" data-r="${i}" data-k="${c[0]}" value="${esc(c[3] ? (v ? fm(v) : '') : (v == null ? '' : v))}"${c[3] ? ' inputmode="decimal" style="text-align:right"' : ''}${c[0] === 'ma' ? ' autocomplete="off" data-gy="1"' : ''}>` +
               (c[0] === 'ma' && r.ma ? `<span class="sub2" style="${ton == null ? 'color:var(--warn)' : (cot.includes('tru') || cot.includes('cho')) && r.tru !== false && ((inf.cho || {})[F.vt || r.vt || 'kho'] || 0) < (r.sl || 0) ? 'color:var(--bad)' : ''}">${ton == null ? 'Không có trong kho' : esc(choTxt(inf.cho))}</span>` : '') + '</td>';
           }).join('') + (cot.includes('tru') ? (cot.includes('ngoai') ? `<td><select class="inp" data-r="${i}" data-k="nguon" style="min-width:104px"><option value="kho"${r.ngoai ? '' : r.tru !== false ? ' selected' : ''}>Trừ kho</option><option value="ngoai"${r.ngoai ? ' selected' : ''}>Mua ngoài</option><option value="khong"${!r.ngoai && r.tru === false ? ' selected' : ''}>Không trừ</option></select></td>`
             : `<td style="text-align:center"><input type="checkbox" data-r="${i}" data-k="tru"${r.tru !== false ? ' checked' : ''}></td>`) : '') +

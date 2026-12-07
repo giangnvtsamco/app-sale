@@ -154,7 +154,7 @@
       h += `<div class="tbl-wrap"><table class="tbl tted" style="min-width:${minW}px"><thead><tr><th style="width:24px">#</th>` + C.map(c => `<th${c[2] ? ` style="width:${c[2]}px"` : ''}>${c[1]}</th>`).join('') + '<th style="width:34px"></th></tr></thead><tbody>' +
         s.rows.map((r, ri) => `<tr><td class="muted small">${ri + 1}</td>` + C.map(c => {
           const v = r[c[0]];
-          return `<td><input class="inp${c[3] ? ' mono' : ''}" data-s="${si}" data-r="${ri}" data-k="${c[0]}" value="${esc(c[3] ? (v ? fm(v) : '') : (v == null ? '' : v))}"${c[3] ? ' inputmode="numeric" style="text-align:right"' : ''}${c[0] === 'ma' ? ' list="ttDm" autocomplete="off"' : ''}></td>`;
+          return `<td><input class="inp${c[3] ? ' mono' : ''}" data-s="${si}" data-r="${ri}" data-k="${c[0]}" value="${esc(c[3] ? (v ? fm(v) : '') : (v == null ? '' : v))}"${c[3] ? ' inputmode="numeric" style="text-align:right"' : ''}${c[0] === 'ma' ? ' autocomplete="off"' : ''}></td>`;
         }).join('') + `<td><button class="btn sm" type="button" data-s="${si}" data-del="${ri}" title="Bỏ dòng">✕</button></td></tr>`).join('') +
         '</tbody></table></div>';
     });
@@ -162,6 +162,7 @@
     preview();
   }
   // nhập liệu: cập nhật CUR và trang A4, chỉ vẽ lại bảng khi cần (giữ con trỏ)
+  if (window.goiYMa) window.goiYMa($('#ttTbl'), 'input[data-k="ma"]', () => (T && T.dm || []).map(p => ({ ma: p.ma, ten: p.ten, phu: fm(p.gia) + ' đ' }))); // v1.17.1: thay datalist
   $('#ttTbl').addEventListener('input', e => {
     const t = e.target;
     if (t.dataset.sec != null) { CUR.data[+t.dataset.sec].sec = t.value; return preview(); }
