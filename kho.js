@@ -5,14 +5,14 @@
  * Dùng chung: PIN, call, $, $$, esc, toast, busy, norm, store, openDlg, closeDlg, showLogin (quanly.html + samco-core),
  * ttBangChu (totrinh.js). */
 (() => {
-  let K = null, SUB = 'ton', XL = 'sale', soF = 'all', DOT = null, DF = 'chua';
+  let VT = 'all', K = null, SUB = 'ton', XL = 'sale', soF = 'all', DOT = null, DF = 'chua';
   const fm = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('vi-VN');
   const nb = s => Number(String(s == null ? '' : s).replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
   const today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
   const iso = d => { const m = String(d || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
   const vn = v => v ? v.split('-').reverse().join('/') : '';
   const bangChu = n => (window.ttBangChu ? window.ttBangChu(n) : fm(n) + ' đồng');
-  const LOAI_CHIP = { dauky: 'mute', nhap: 'ok', sale: 'acc', mkt: 'acc', noibo: 'acc', dieuchinh: 'warn', demua: 'mute' };
+  const LOAI_CHIP = { dauky: 'mute', nhap: 'ok', sale: 'acc', mkt: 'acc', noibo: 'acc', dieuchinh: 'warn', demua: 'mute', chuyen: 'mute' };
   const CHO = [['kho', 'Kho PK'], ['tu', 'Tủ'], ['xe', 'Xe'], ['dv', 'Kho DV']];
 
   /** Hộp hỏi trong trang (không dùng confirm/prompt của trình duyệt) · nhap: tên ô nhập (có thì trả chữ, không thì trả true) */
@@ -104,18 +104,43 @@
     $('#khK3').textContent = fm(Math.round(co.reduce((t, x) => t + x.ton * (x.gia || 0), 0) / 1e6 * 10) / 10) + ' tr';
     $('#khK4').textContent = pThang.length;
     const q = norm($('#khTonQ').value), am = $('#khTonAm').checked;
-    let ds = K.ton.filter(t => am ? true : t.ton !== 0);
+    const sum = k => K.ton.reduce((t, x) => t + (x.cho[k] > 0 ? x.cho[k] : 0), 0);
+    $('#khTonVt').innerHTML = [['all', 'Mọi chỗ', K.ton.reduce((t, x) => t + Math.max(0, x.ton), 0)]].concat(CHO.map(c => [c[0], c[1], sum(c[0])]))
+      .map(c => `<button class="pill${VT === c[0] ? ' on' : ''}" type="button" data-vt="${c[0]}">${c[1]} · ${fm(c[2])}</button>`).join('');
+    let ds = K.ton.filter(t => VT !== 'all' ? t.cho[VT] !== 0 : am ? true : t.ton !== 0 || CHO.some(c => t.cho[c[0]]));
     if (q) ds = ds.filter(t => norm(t.ma + ' ' + t.ten).includes(q));
+    const o = (n, dam) => `<td class="mono" style="text-align:right;${dam ? 'font-weight:800;' : ''}${n < 0 ? 'color:var(--bad)' : !n ? 'color:var(--muted)' : ''}">${n ? fm(n) : '·'}</td>`;
     $('#khTonBody').innerHTML = ds.length ? ds.map(t => `<tr data-ma="${esc(t.ma)}" style="cursor:pointer">
-      <td class="mono small">${esc(t.ma)}</td><td>${esc(t.ten)}</td><td class="small">${esc(t.dvt)}</td>
-      <td class="mono" style="text-align:right;font-weight:800${t.ton < 0 ? ';color:var(--bad)' : ''}">${fm(t.ton)}</td>
-      <td class="mono small" style="text-align:right">${t.gia ? fm(Math.round(t.ton * t.gia)) : '—'}</td>
-      <td class="small muted">${esc(t.cuoi)}</td></tr>`).join('')
-      : `<tr><td colspan="6"><div class="empty">${q ? 'Không có mã phù hợp.' : 'Kho trống.'}</div></td></tr>`;
+      <td class="mono small">${esc(t.ma)}</td><td>${esc(t.ten)}<span class="sub2">${esc(t.dvt)}${t.cuoi ? ' · lần cuối ' + esc(t.cuoi) : ''}</span></td>
+      ${CHO.map(c => o(t.cho[c[0]], VT === c[0])).join('')}${o(t.ton, VT === 'all')}
+      <td class="mono small" style="text-align:right">${t.gia ? fm(Math.round(t.ton * t.gia)) : '—'}</td></tr>`).join('')
+      : `<tr><td colspan="8"><div class="empty">${q ? 'Không có mã phù hợp.' : 'Không có hàng ở chỗ này.'}</div></td></tr>`;
     const dk = K.phieu.filter(p => p.loai === 'dauky' && p.tt !== 'Hủy')[0];
     $('#khTonNote').textContent = dk ? `Tồn đầu kỳ: ${dk.cc} (${dk.ghi}). Tồn = đầu kỳ + nhập − xuất ± điều chỉnh sau kiểm kho.` : '';
   }
   $('#khTonQ').oninput = drawTon; $('#khTonAm').onchange = drawTon;
+  $('#khTonVt').onclick = e => { const p = e.target.closest('[data-vt]'); if (p) { VT = p.dataset.vt; drawTon(); } };
+  /* Chuyển chỗ (VD: đem từ Kho PK lên Tủ trưng bày) · tổng tồn không đổi */
+  let CC = null;
+  $('#khCcBtn').onclick = () => { dmList(); CC = { tu: 'kho', den: 'tu', ghi: '', dong: [{}] }; veCc(); openDlg('khCcDlg'); };
+  function veCc() {
+    $('#khCcTu').innerHTML = $('#khCcDen').innerHTML = CHO.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('');
+    $('#khCcTu').value = CC.tu; $('#khCcDen').value = CC.den; $('#khCcGhi').value = CC.ghi;
+    CC.vt = CC.tu;
+    bangMon($('#khCcTbl'), CC, ['cho']);
+  }
+  $('#khCcTu').onchange = () => { CC.tu = $('#khCcTu').value; veCc(); };
+  $('#khCcDen').onchange = () => { CC.den = $('#khCcDen').value; };
+  $('#khCcGhi').oninput = () => { CC.ghi = $('#khCcGhi').value; };
+  $('#khCcThem').onclick = () => { CC.dong.push({}); veCc(); };
+  $('#khCcLuu').onclick = () => busy($('#khCcLuu'), 'Đang lưu', async () => {
+    const gui = choAm => api('khoLuu', { loai: 'chuyen', tu: CC.tu, den: CC.den, ghi: CC.ghi, dong: dongCo(CC), choAm });
+    try {
+      let d;
+      try { d = await gui(false); } catch (e) { const m = String(e).match(/^THIEU:(.*)$/); if (!m) throw e; closeDlg('khCcDlg'); if (!(await hoi(m[1] + ' Vẫn chuyển?', '', 'Vẫn chuyển'))) return openDlg('khCcDlg'); d = await gui(true); }
+      nap(d); closeDlg('khCcDlg'); toast('Đã chuyển chỗ · ' + d.id); draw();
+    } catch (e) { toast(e, 1); }
+  });
   $('#khTonBody').onclick = e => { const tr = e.target.closest('tr[data-ma]'); if (!tr) return; SUB = 'so'; $('#khSoQ').value = tr.dataset.ma; soF = 'all'; draw(); };
   $('#khDkNgay').value = today();
   $('#khDkFile').onchange = () => napBravo($('#khDkFile'), false);
@@ -142,13 +167,15 @@
   function maInfo(ma) {
     ma = String(ma || '').trim().toUpperCase();
     const t = K.ton.find(x => x.ma === ma), d = K.dm.find(x => x.ma === ma);
-    return t || d ? { ma, ten: (t && t.ten) || d.ten, dvt: (t && t.dvt) || (d && d.dvt) || '', ton: t ? t.ton : null, gia: t ? t.gia : d.gia, giaBan: (d && d.gia) || (t && t.giaBan) || (t && t.gia) || 0 } : null;
+    return t || d ? { ma, ten: (t && t.ten) || d.ten, dvt: (t && t.dvt) || (d && d.dvt) || '', ton: t ? t.ton : null, cho: t ? t.cho : null, gia: t ? t.gia : d.gia, giaBan: (d && d.gia) || (t && t.giaBan) || (t && t.gia) || 0 } : null;
   }
   function bangMon(box, F, cot, onChange) {
     const C = [['ma', 'Mã SP', 130], ['ten', 'Tên', 0], ['dvt', 'ĐVT', 56], ['sl', 'SL', 52, 1]]
       .concat(cot.includes('gia') ? [['gia', cot.includes('vat') ? 'Đơn giá chưa VAT' : 'Đơn giá', 104, 1]] : [])
       .concat(cot.includes('vat') ? [['vat', 'Thuế %', 54, 1]] : [])
-      .concat(cot.includes('ghi') ? [['ghi', 'Ghi chú', 120]] : []);
+      .concat(cot.includes('ghi') ? [['ghi', 'Ghi chú', 120]] : [])
+      .concat(cot.includes('vt') ? [['vt', cot.includes('tru') ? 'Lấy từ' : 'Để ở', 92]] : []);
+    const choTxt = c => c ? CHO.filter(x => c[x[0]]).map(x => x[1] + ' ' + fm(c[x[0]])).join(' · ') || 'hết hàng' : '';
     const draw1 = () => {
       if (cot.includes('vat')) F.dong.forEach(r => { if (r.vat == null) r.vat = K.giay.thue; });
       const minW = 24 + 34 + (cot.includes('tru') ? 60 : 0) + C.reduce((t, c) => t + (c[2] || 150), 0);
@@ -158,8 +185,9 @@
           const inf = maInfo(r.ma), ton = inf && inf.ton != null ? inf.ton : null;
           return `<tr><td class="muted small">${i + 1}</td>` + C.map(c => {
             const v = r[c[0]];
+            if (c[0] === 'vt') return `<td><select class="inp" data-r="${i}" data-k="vt">${CHO.map(x => `<option value="${x[0]}"${(r.vt || 'kho') === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></td>`;
             return `<td><input class="inp${c[3] ? ' mono' : ''}" data-r="${i}" data-k="${c[0]}" value="${esc(c[3] ? (v ? fm(v) : '') : (v == null ? '' : v))}"${c[3] ? ' inputmode="decimal" style="text-align:right"' : ''}${c[0] === 'ma' ? ' list="khDm" autocomplete="off"' : ''}>` +
-              (c[0] === 'ma' && r.ma ? `<span class="sub2" style="${ton == null ? 'color:var(--warn)' : ton < (r.sl || 0) && cot.includes('tru') && r.tru !== false ? 'color:var(--bad)' : ''}">${ton == null ? 'Không có trong kho' : 'Tồn ' + fm(ton)}</span>` : '') + '</td>';
+              (c[0] === 'ma' && r.ma ? `<span class="sub2" style="${ton == null ? 'color:var(--warn)' : (cot.includes('tru') || cot.includes('cho')) && r.tru !== false && ((inf.cho || {})[F.vt || r.vt || 'kho'] || 0) < (r.sl || 0) ? 'color:var(--bad)' : ''}">${ton == null ? 'Không có trong kho' : esc(choTxt(inf.cho))}</span>` : '') + '</td>';
           }).join('') + (cot.includes('tru') ? `<td style="text-align:center"><input type="checkbox" data-r="${i}" data-k="tru"${r.tru !== false ? ' checked' : ''}></td>` : '') +
             `<td><button class="btn sm" type="button" data-del="${i}" title="Bỏ dòng">✕</button></td></tr>`;
         }).join('') + '</tbody></table></div>';
@@ -169,15 +197,16 @@
       const t = e.target, i = +t.dataset.r, k = t.dataset.k; if (k == null) return;
       const r = F.dong[i];
       if (k === 'tru') { r.tru = t.checked; return draw1(); }
+      if (k === 'vt') { r.vt = t.value; return draw1(); }
       const C1 = C.find(c => c[0] === k);
       r[k] = C1 && C1[3] ? nb(t.value) : t.value;
       if (k === 'ma') {
         const inf = maInfo(t.value);
-        if (inf) { r.ma = inf.ma; r.ten = inf.ten; r.dvt = inf.dvt || r.dvt; r.sl = r.sl || 1; r.gia = cot.includes('vat') ? inf.giaBan : inf.gia; if (cot.includes('vat') && r.vat == null) r.vat = K.giay.thue; if (cot.includes('tru')) r.tru = inf.ton != null; return draw1(); }
+        if (inf) { r.ma = inf.ma; r.ten = inf.ten; r.dvt = inf.dvt || r.dvt; r.sl = r.sl || 1; r.gia = cot.includes('vat') ? inf.giaBan : inf.gia; if (cot.includes('vat') && r.vat == null) r.vat = K.giay.thue; if (cot.includes('tru')) { r.tru = inf.ton != null; if (inf.cho) { const sl = r.sl || 1; r.vt = inf.cho.kho >= sl ? 'kho' : CHO.map(x => x[0]).sort((a, b) => inf.cho[b] - inf.cho[a])[0]; } } return draw1(); }
       }
       onChange && onChange();
     };
-    box.onchange = e => { const t = e.target; if (t.classList.contains('mono') && t.dataset.k && t.dataset.k !== 'vat') t.value = nb(t.value) ? fm(nb(t.value)) : ''; };
+    box.onchange = e => { if (e.target.tagName === 'SELECT') return; const t = e.target; if (t.classList.contains('mono') && t.dataset.k && t.dataset.k !== 'vat') t.value = nb(t.value) ? fm(nb(t.value)) : ''; };
     box.onclick = e => { const d = e.target.closest('[data-del]'); if (!d) return; F.dong.splice(+d.dataset.del, 1); if (!F.dong.length) F.dong.push({}); draw1(); };
     draw1();
     return draw1;
@@ -206,7 +235,7 @@
     $('#khNhCcL').textContent = NH.nguon === 'ngoai' ? 'Căn cứ (đề xuất bán hàng / khách, xe sale yêu cầu lắp)' : 'Căn cứ (phiếu đặt hàng P.DV)';
     $('#khNhHint').textContent = NH.nguon === 'ngoai' ? 'PK ngoài: cuối tháng NCC xuất hóa đơn → vào "Đề xuất mua" gom các lần nhập trong tháng để làm phiếu thanh toán.' : 'PK VinFast: P.DV đặt, nhập và thanh toán. App chỉ cộng kho để theo dõi tồn.';
     $('#khNhNgay').value = NH.ngay; $('#khNhCc').value = NH.cc; $('#khNhGhi').value = NH.ghi; $('#khNhNcc').value = NH.ncc;
-    bangMon($('#khNhTbl'), NH, ['gia', 'ghi']);
+    bangMon($('#khNhTbl'), NH, ['gia', 'vt']);
   }
   $('#khNhCho').onclick = e => {
     const b = e.target.closest('[data-nhan]'), m = e.target.closest('[data-mua]');
@@ -243,7 +272,7 @@
     $('#khInCccd').value = IN.cccd; $('#khInDc').value = IN.dc; $('#khInDd').value = IN.dd;
     if (XL === 'noibo') $('#khNbCho').innerHTML = K.cho.xk.length ? K.cho.xk.map(p => `<button class="tt-xe" type="button" data-xk="${esc(p.id)}"><b>${esc(p.so ? 'Số ' + p.so : p.id)} · ${esc(p.ngay || 'chưa có ngày')} <span class="chip ${p.tt === 'Đã duyệt' ? 'ok' : 'mute'}">${esc(p.tt)}</span></b><span class="small muted">${p.dong.map(x => esc(x.ten || x.ma) + ' × ' + fm(x.sl)).join(' · ')}</span></button>`).join('')
       : '<span class="small muted">Không có giấy xuất kho nào chưa trừ kho.</span>';
-    bangMon($('#khXuTbl'), XU, XL === 'sale' ? ['gia', 'vat', 'tru'] : ['tru', 'ghi'], a4Xuat);
+    bangMon($('#khXuTbl'), XU, XL === 'sale' ? ['gia', 'vat', 'vt', 'tru'] : ['vt', 'tru'], a4Xuat);
   }
   $('#khXl').onclick = e => { const p = e.target.closest('.pill'); if (!p) return; XL = p.dataset.l; drawXuat(); };
   [['Ngay', 'ngay'], ['Cc', 'cc'], ['Ghi', 'ghi'], ['Nhan', 'nhan'], ['Kh', 'kh'], ['Sk', 'sk'], ['Lx', 'lx'], ['Sale', 'sale']].forEach(k => $('#khXu' + k[0]).addEventListener('input', () => { XU[k[1]] = $('#khXu' + k[0]).value; a4Xuat(); }));
@@ -253,7 +282,7 @@
     const b = e.target.closest('[data-xk]'); if (!b) return;
     const p = K.cho.xk.find(x => x.id === b.dataset.xk); if (!p) return;
     XU.cc = p.id; XU.ghi = p.vv.replace(/^Căn cứ vào\s*/i, '').slice(0, 300);
-    XU.dong = p.dong.map(x => { const inf = maInfo(x.ma); return { ma: x.ma, ten: x.ten, dvt: x.dvt || (inf || {}).dvt || '', sl: x.sl, tru: !!(inf && inf.ton != null) }; });
+    XU.dong = p.dong.map(x => { const inf = maInfo(x.ma); return { ma: x.ma, ten: x.ten, dvt: x.dvt || (inf || {}).dvt || '', sl: x.sl, tru: !!(inf && inf.ton != null), vt: inf && inf.cho && inf.cho.kho < x.sl ? CHO.map(c => c[0]).sort((a, b) => inf.cho[b] - inf.cho[a])[0] : 'kho' }; });
     if (!XU.dong.length) XU.dong.push({});
     drawXuat(); toast('Đã chép từ giấy xuất kho · kiểm tra rồi bấm Lưu');
   };
@@ -501,7 +530,7 @@
   function theDem(r) {
     const lech = r.dem != null && r.dem !== r.so, lechB = r.dem != null && r.bravo != null && r.dem !== r.bravo;
     return `<div class="kc${r.dem != null ? ' done' : ''}${lech || lechB ? ' lech' : ''}" data-ma="${esc(r.ma)}">
-      <div class="kc-h"><div style="min-width:0"><b>${esc(r.ten || r.ma)}</b><span class="mono small muted" style="display:block">${esc(r.ma)} · ${esc(r.dvt)}</span></div>
+      <div class="kc-h"><div style="min-width:0"><b>${esc(r.ten || r.ma)}</b><span class="mono small muted" style="display:block">${esc(r.ma)} · ${esc(r.dvt)}</span>${r.soCho && CHO.some(c => r.soCho[c[0]]) ? `<span class="small muted" style="display:block">Sổ: ${CHO.filter(c => r.soCho[c[0]]).map(c => c[1] + ' ' + fm(r.soCho[c[0]])).join(' · ')}</span>` : ''}</div>
         <div class="kc-so"><span>Sổ app <b class="mono">${fm(r.so)}</b></span><span>Bravo <b class="mono">${r.bravo == null ? '—' : fm(r.bravo)}</b></span><span>Đếm <b class="mono" style="${lech || lechB ? 'color:var(--bad)' : r.dem != null ? 'color:var(--ok)' : ''}">${r.dem == null ? '—' : fm(r.dem)}</b></span></div></div>
       <div class="kc-cho">${CHO.map(c => `<div class="st"><span>${c[1]}</span><div><button type="button" data-b="${c[0]}" data-d="-1">−</button><input class="mono" inputmode="numeric" data-c="${c[0]}" value="${r[c[0]] == null ? '' : r[c[0]]}" placeholder="–"><button type="button" data-b="${c[0]}" data-d="1">+</button></div></div>`).join('')}</div>
       <input class="inp kc-ghi" data-g="1" value="${esc(r.ghi || '')}" placeholder="Ghi chú (VD: 2 cái ở P.DV, Chi lấy 2 chưa trừ sổ)">
@@ -612,8 +641,8 @@
   /* ---------- 6 · Lịch sử ---------- */
   function drawSo() {
     const q = norm($('#khSoQ').value);
-    const nhom = { all: () => true, nhap: p => p.loai === 'nhap' || p.loai === 'dauky', xuat: p => ['sale', 'mkt', 'noibo'].includes(p.loai), dieuchinh: p => p.loai === 'dieuchinh', demua: p => p.loai === 'demua', huy: p => p.tt === 'Hủy' };
-    const ten = { all: 'Tất cả', nhap: 'Nhập', xuat: 'Xuất', dieuchinh: 'Điều chỉnh', demua: 'Đề xuất mua', huy: 'Đã hủy' };
+    const nhom = { all: () => true, nhap: p => p.loai === 'nhap' || p.loai === 'dauky', xuat: p => ['sale', 'mkt', 'noibo'].includes(p.loai), dieuchinh: p => p.loai === 'dieuchinh' || p.loai === 'chuyen', demua: p => p.loai === 'demua', huy: p => p.tt === 'Hủy' };
+    const ten = { all: 'Tất cả', nhap: 'Nhập', xuat: 'Xuất', dieuchinh: 'Điều chỉnh · chuyển chỗ', demua: 'Đề xuất mua', huy: 'Đã hủy' };
     const cnt = k => K.phieu.filter(p => (k === 'huy' || p.tt !== 'Hủy') && nhom[k](p)).length;
     $('#khSoF').innerHTML = Object.keys(nhom).map(k => `<button class="pill${soF === k ? ' on' : ''}" type="button" data-f="${k}">${ten[k]} · ${cnt(k)}</button>`).join('');
     let ds = K.phieu.filter(p => (soF === 'huy' || p.tt !== 'Hủy') && nhom[soF](p));
@@ -636,7 +665,7 @@
         $('#khPhT').textContent = (K.loai[PH.loai] || PH.loai) + ' · ' + PH.id;
         $('#khPhInfo').innerHTML = [['Ngày', PH.ngay], ['Nguồn', PH.nguon], ['Nhà cung cấp', PH.ncc], ['Khách hàng', PH.kh], ['Số khung', PH.sk], ['Loại xe', PH.lx], ['Sale', PH.sale], ['Người nhận', PH.nhan], ['Căn cứ', PH.cc], ['Ghi chú', PH.ghi], ['Trạng thái', PH.tt], ['Tạo lúc', PH.tao]]
           .filter(x => x[1]).map(x => `<div class="kv"><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('');
-        $('#khPhDong').innerHTML = PH.dong.map(r => `<tr><td class="mono small">${esc(r.ma)}</td><td>${esc(r.ten)}</td><td class="mono" style="text-align:right">${fm(r.sl)}</td><td class="mono" style="text-align:right;${r.d > 0 ? 'color:var(--ok)' : r.d < 0 ? 'color:var(--bad)' : ''}">${r.d ? (r.d > 0 ? '+' : '') + fm(r.d) : '—'}</td></tr>`).join('');
+        $('#khPhDong').innerHTML = PH.dong.map(r => `<tr><td class="mono small">${esc(r.ma)}</td><td>${esc(r.ten)}${r.d ? `<span class="sub2">${esc((CHO.find(c => c[0] === r.vt) || CHO[0])[1])}</span>` : ''}</td><td class="mono" style="text-align:right">${fm(r.sl)}</td><td class="mono" style="text-align:right;${r.d > 0 ? 'color:var(--ok)' : r.d < 0 ? 'color:var(--bad)' : ''}">${r.d ? (r.d > 0 ? '+' : '') + fm(r.d) : '—'}</td></tr>`).join('');
         $('#khPhIn').hidden = PH.loai !== 'sale' || PH.tt === 'Hủy'; $('#khPhInMua').hidden = PH.loai !== 'demua';
         $('#khPhHuy').hidden = PH.tt === 'Hủy' || PH.loai === 'dauky';
         $('#khPhCccd').value = ''; $('#khPhDc').value = '';

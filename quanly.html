@@ -407,15 +407,19 @@
           <div><span class="k">Lần xuất tháng này</span><span class="v ok" id="khK4">–</span></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div class="pills" id="khTonVt" style="flex-wrap:wrap"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <input id="khTonQ" class="inp" type="search" style="max-width:320px;min-height:38px" placeholder="Tìm mã, tên">
+          <button class="btn sm" type="button" id="khCcBtn">Chuyển chỗ</button>
           <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="khTonAm"> Hiện cả mã hết hàng</label>
           <label class="btn sm" style="margin-left:auto;cursor:pointer" id="khDkLai">Nạp lại file Bravo<input id="khDkLaiFile" type="file" accept=".xls,.xlsx" hidden></label>
         </div>
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>Mã số</th><th>Tên</th><th>ĐVT</th><th style="text-align:right">Tồn</th><th style="text-align:right">Giá trị</th><th>Lần cuối</th></tr></thead>
+          <thead><tr><th>Mã số</th><th>Tên</th><th style="text-align:right">Kho PK</th><th style="text-align:right">Tủ</th><th style="text-align:right">Xe</th><th style="text-align:right">Kho DV</th><th style="text-align:right">Tổng</th><th style="text-align:right">Giá trị</th></tr></thead>
           <tbody id="khTonBody"></tbody></table></div>
         <span class="hint" id="khTonNote"></span>
-        <span class="hint">Bấm một mã để xem lịch sử nhập, xuất của mã đó. "Nạp lại file Bravo" chỉ dùng khi chưa có phiếu nhập/xuất nào.</span>
+        <span class="hint">Tồn đầu kỳ từ Bravo vào hết Kho PK. Sau đợt kiểm đầu tiên (chốt có điều chỉnh) app biết đúng hàng đang ở Tủ, Xe, Kho DV; đem hàng đi chỗ khác thì bấm "Chuyển chỗ". Bấm một mã để xem lịch sử.</span>
       </div>
     </div>
 
@@ -594,6 +598,15 @@
   <div class="small" id="khChotTxt"></div>
   <label class="small" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="khChotDc" checked> <span><b>Điều chỉnh tồn app theo số thực đếm</b><br>App ghi 1 phiếu "Điều chỉnh sau kiểm kho" cho các mã lệch. Bravo không đổi: lệch với Bravo gửi kế toán xử lý.</span></label>
   <div style="display:flex;gap:8px"><button class="btn" type="button" style="flex:1" onclick="closeDlg('khChotDlg')">Để sau</button><button class="btn pri" type="button" id="khChotOk" style="flex:2">Chốt</button></div>
+</div></div>
+
+<div class="sheet-bg" id="khCcDlg" hidden><div class="sheet" style="max-width:640px"><div class="grab"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-family:var(--display);font-size:22px;text-transform:uppercase">Chuyển chỗ</span><button class="btn sm" onclick="closeDlg('khCcDlg')">Đóng</button></div>
+  <div class="g2"><label class="field"><span class="lbl">Từ</span><select id="khCcTu" class="inp"></select></label><label class="field"><span class="lbl">Đến</span><select id="khCcDen" class="inp"></select></label></div>
+  <div id="khCcTbl"></div><div><button class="btn sm" type="button" id="khCcThem">+ Thêm dòng</button></div>
+  <label class="field"><span class="lbl">Ghi chú</span><input id="khCcGhi" class="inp" placeholder="VD: thay đồ trưng bày tủ"></label>
+  <span class="hint">Chỉ đổi chỗ để, tổng tồn không đổi.</span>
+  <button class="btn pri block" type="button" id="khCcLuu">Lưu chuyển chỗ</button>
 </div></div>
 
 <div class="sheet-bg" id="khHoiDlg" hidden><div class="sheet" style="max-width:460px"><div class="grab"></div>
