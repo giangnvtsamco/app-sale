@@ -114,11 +114,19 @@
       <div class="list" id="bhList"><div class="loading"><span class="spin"></span>Đang tải…</div></div>
     </div>
   </section>
+  <section id="tabQuaTang" hidden>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <button class="btn cta pri" id="qtNew">Gửi yêu cầu</button>
+      <span class="sect">Yêu cầu của tôi</span>
+      <div class="list" id="qtList"><div class="loading"><span class="spin"></span>Đang tải…</div></div>
+    </div>
+  </section>
   <div id="appFoot" style="padding-bottom:70px"></div>
 </main>
 
 <nav class="tabbar" id="tabbar" hidden>
   <button class="on" data-tab="BaoHiem">Bảo hiểm</button>
+  <button data-tab="QuaTang">Quà tặng</button>
   <a href="https://xedemo.vinfastsamcobinhtan.com" target="_blank" rel="noopener" style="flex:1;max-width:180px;min-height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:13px;font-weight:600;color:var(--muted)">Xe demo ↗</a>
 </nav>
 
@@ -220,11 +228,43 @@
   </div>
 </div>
 
+<!-- YÊU CẦU QUÀ TẶNG / PHỤ KIỆN (v1.17) -->
+<div class="sheet-bg" id="qtDlg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qtTitle">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div id="qtTitle" style="font-family:var(--display);font-size:26px;text-transform:uppercase;line-height:1.1">Yêu cầu quà tặng</div>
+      <button class="btn sm" id="qtClose" type="button">Đóng</button>
+    </div>
+    <div id="qtLyDo" class="warn-line" hidden></div>
+    <div class="field">
+      <span class="lbl">Chọn xe <span class="req">*</span></span>
+      <input id="qtFind" class="inp" type="search" placeholder="Lọc theo tên khách hoặc số khung" autocomplete="off">
+      <div class="list" id="qtCars"></div>
+    </div>
+    <div class="field">
+      <span class="lbl">Quà tặng / phụ kiện <span class="req">*</span></span>
+      <div class="list" id="qtMon"></div>
+      <input id="qtMonQ" class="inp" type="search" placeholder="Gõ tên hoặc mã để thêm món" autocomplete="off">
+      <div class="list" id="qtMonKq"></div>
+    </div>
+    <div class="field"><span class="lbl">Đề xuất bán hàng <span class="req">*</span></span>
+      <button class="btn block" id="qtDxBtn" type="button">Chụp ảnh hoặc chọn PDF</button>
+      <input id="qtDxFile" type="file" accept="image/*,application/pdf" hidden>
+      <span class="hint" id="qtDxName"></span>
+    </div>
+    <label class="field"><span class="lbl">Ghi chú</span>
+      <input id="qtGhi" class="inp" placeholder="VD: khách hẹn nhận xe 10/12, cần lắp trước" maxlength="300"></label>
+    <button class="btn cta pri" id="qtSend" type="button">Gửi yêu cầu</button>
+    <button class="btn block" id="qtHuy" type="button" style="color:var(--bad)" hidden>Hủy yêu cầu</button>
+  </div>
+</div>
+
 <script src="config.js"></script>
 <script src="https://giangnvtsamco.github.io/samco-core/v1/api.js?v=1.2"></script>
 <script src="https://giangnvtsamco.github.io/samco-core/v1/ui.js?v=1.2"></script>
 <script>
-const KEY = 'appsale_auth', APP_V = '1.16';
+const KEY = 'appsale_auth', APP_V = '1.17';
 /* Lưu bản dữ liệu gần nhất trên máy: mở app là thấy ngay, rồi cập nhật ngầm */
 const cacheKey = () => 'appsale_cache_' + (auth && auth.ten || '');
 const cacheGet = () => store.get(cacheKey()) || {};
@@ -270,8 +310,10 @@ $('#lgTen').onchange = () => { code = ''; dots(); $('#pinMsg').textContent = '';
 
 $('#btnOut').onclick = () => {
   if (!confirm('Đăng xuất khỏi máy này?')) return;
-  store.del(KEY); store.del(cacheKey()); auth = null; cars = []; BH = null; showLogin();
+  store.del(KEY); store.del(cacheKey()); auth = null; cars = []; BH = null; qtReset(); showLogin();
 };
+/* Mã PIN đổi / sai → về màn đăng nhập (dùng chung cho các tab) */
+function pinLoi(e) { store.del(KEY); store.del(cacheKey()); auth = null; cars = []; BH = null; qtReset(); toast(e, 1); showLogin(); }
 
 /* ---------- App ---------- */
 function startApp() {
@@ -282,8 +324,8 @@ function startApp() {
   b.click();
 }
 /* v1.10: mỗi tab một link riêng · tải lại vẫn đúng tab, lưu dấu trang, nút Quay lại dùng được */
-const HASH_TAB = { BaoHiem: 'baohiem', Cavet: 'cavet' };
-const TAB_HASH = { baohiem: 'BaoHiem', cavet: 'BaoHiem' };
+const HASH_TAB = { BaoHiem: 'baohiem', Cavet: 'cavet', QuaTang: 'quatang' };
+const TAB_HASH = { baohiem: 'BaoHiem', cavet: 'BaoHiem', quatang: 'QuaTang' };
 window.addEventListener('hashchange', () => {
   const t = TAB_HASH[location.hash.slice(1)];
   if (t && t !== tab && !$('#tabbar').hidden) $('#tabbar button[data-tab="' + t + '"]').click();
@@ -294,10 +336,11 @@ $$('#tabbar button[data-tab]').forEach(b => b.onclick = () => {
   tab = b.dataset.tab;
   if (location.hash !== '#' + HASH_TAB[tab]) history[location.hash ? 'pushState' : 'replaceState'](null, '', '#' + HASH_TAB[tab]);
   $$('#tabbar button').forEach(x => x.classList.toggle('on', x === b));
-  ['Cavet', 'BaoHiem'].forEach(k => $('#tab' + k).hidden = k !== tab);
-  $('#pgTitle').textContent = { Cavet: 'Cavet', BaoHiem: 'Bảo hiểm' }[tab];
-  $('#pgSub').textContent = { Cavet: 'Hạn 20 ngày từ ngày hóa đơn', BaoHiem: 'Kích hoạt · báo trước 3 ngày làm việc' }[tab];
+  ['Cavet', 'BaoHiem', 'QuaTang'].forEach(k => $('#tab' + k).hidden = k !== tab);
+  $('#pgTitle').textContent = { Cavet: 'Cavet', BaoHiem: 'Bảo hiểm', QuaTang: 'Quà tặng' }[tab];
+  $('#pgSub').textContent = { Cavet: 'Hạn 20 ngày từ ngày hóa đơn', BaoHiem: 'Kích hoạt · báo trước 3 ngày làm việc', QuaTang: 'Quà tặng · phụ kiện cho khách theo đề xuất' }[tab];
   if (tab === 'BaoHiem' && !BH) loadBh();
+  if (tab === 'QuaTang') qtLoad();
   if (tab === 'Cavet' && !cars.length) loadCavet();
   window.scrollTo(0, 0);
 });
@@ -318,7 +361,7 @@ async function loadCavet() {
     lastLoad = Date.now();
     cachePut('cavet', d); showCavet(d);
   } catch (e) {
-    if (/PIN/.test(String(e))) { store.del(KEY); store.del(cacheKey()); auth = null; cars = []; BH = null; toast(e, 1); return showLogin(); }
+    if (/PIN/.test(String(e))) return pinLoi(e);
     if (cars.length) return toast(String(e) + ' Đang hiện dữ liệu lần trước.', 1);
     $('#cvList').innerHTML = `<div class="empty">${esc(e)}<br><button class="btn sm out" style="margin-top:10px" onclick="loadCavet()">Thử lại</button></div>`;
   }
@@ -405,7 +448,7 @@ async function loadBh() {
     lastLoad = Date.now(); cachePut('bh', BH);
     showBh();
   } catch (e) {
-    if (/PIN/.test(String(e))) { store.del(KEY); store.del(cacheKey()); auth = null; cars = []; BH = null; toast(e, 1); return showLogin(); }
+    if (/PIN/.test(String(e))) return pinLoi(e);
     if (BH) return toast(String(e) + ' Đang hiện dữ liệu lần trước.', 1);
     $('#bhList').innerHTML = `<div class="empty">${esc(e)}<br><button class="btn sm out" style="margin-top:10px" onclick="loadBh()">Thử lại</button></div>`;
   }
@@ -609,14 +652,15 @@ $('#bhSend').onclick = () => {
 /* Mở lại app sau hơn 1 phút → tự tải danh sách mới */
 let lastLoad = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !auth || $('#vApp').hidden || !$('#dlg').hidden || !$('#bhDlg').hidden || Date.now() - lastLoad < 60000) return;
+  if (document.visibilityState !== 'visible' || !auth || $('#vApp').hidden || !$('#dlg').hidden || !$('#bhDlg').hidden || !$('#qtDlg').hidden || Date.now() - lastLoad < 60000) return;
   if (document.querySelector('.sheet-bg:not([hidden])')) return;
-  if (tab === 'BaoHiem') loadBh(); else loadCavet();
+  if (tab === 'BaoHiem') loadBh(); else if (tab === 'QuaTang') qtLoad(); else loadCavet();
 });
 
 /* ---------- Khởi động ---------- */
 appFoot('Phòng Kinh Doanh', APP_V, $('#appFoot'));
-if (auth && auth.ten) startApp(); else showLogin();
 </script>
+<script src="quatang.js?v=1.17.0"></script>
+<script>if (auth && auth.ten) startApp(); else showLogin();</script>
 </body>
 </html>
