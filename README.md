@@ -1,6 +1,6 @@
 # Phòng Kinh Doanh · VinFast SAMCO Bình Tân (trước đây: App Sale)
 
-https://kinhdoanh.vinfastsamcobinhtan.com · bản **v1.16** (link cũ sale.vinfastsamcobinhtan.com tự chuyển sang)
+https://kinhdoanh.vinfastsamcobinhtan.com · bản **v1.17** (link cũ sale.vinfastsamcobinhtan.com tự chuyển sang)
 
 ## Kiến trúc
 Giao diện (GitHub Pages) → Apps Script (link `/exec` trong `config.js`) → Google Sheet + Drive.
@@ -35,6 +35,7 @@ Dùng bộ chung `samco-core/v1`.
 3. Đổi link Apps Script: chỉ sửa `config.js`.
 
 ## Phiên bản
+- v1.17 (07/12/2026): tab **Kho PK** (Quản lý): tồn kho theo 4 chỗ (sửa số ngay trên bảng, chuyển chỗ), yêu cầu (sale gửi / Zalo / tờ trình Marketing), nhập hàng, xuất (tặng khách in BBBG + Giấy đề nghị xuất hóa đơn, Marketing, nội bộ; món mua ngoài tự ghi nhập), đề xuất mua (gom nhập PK ngoài theo tháng), kiểm kho tháng 6, 12, lịch sử. Trang sale: tab **Quà tặng** gửi yêu cầu lắp đặt / quà tặng kèm đề xuất. CCCD khách chỉ dùng để in, không lưu.
 - v1.16 (05/12/2026): kiểm soát gọi tái tục. Trang `/taituc`: bấm Gọi ghi nhật ký (gửi kèm `keepalive`, gửi lại không trùng), khung ghi kết quả tự mở, chưa ghi thì khóa nút Gọi khách khác (thanh cam nhắc, nhớ trên máy), nút "Bấm nhầm, chưa gọi"; mỗi khách hiện số lần bấm gọi, người và giờ gần nhất. Tab Tái tục (Quản lý): lọc **Cần nhắc** (chưa ai gọi / gọi chưa ghi kết quả / quá hẹn), chip đỏ, thẻ **Người gọi** (hôm nay · 7 · 30 ngày, theo ngày, nhật ký gần đây). App chỉ biết đã bấm Gọi, không biết cuộc gọi có kết nối.
 - v1.15.1 (04/12/2026): trang `/taituc` không hiện hồ sơ đã hết hạn; ô KPI thứ 2 đổi thành "Còn ≤ 15 ngày".
 - v1.12 (12/2026): lưu trữ năm cũ giữ hồ sơ bảo hiểm còn trong vòng tái tục (đến khi kỳ mới nhất hết hạn quá 60 ngày); bỏ SĐT sale viết sẵn trong code; chân trang hiện phiên bản máy chủ (samco-core v1.2); bộ đọc Excel SheetJS 0.20.3, chỉ tải khi nạp file; báo cáo bảo hiểm tháng ghi nhanh hơn (định dạng gộp); dọn menu Sheet.
