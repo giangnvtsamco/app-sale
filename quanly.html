@@ -747,7 +747,7 @@ $('#lgBtn').onclick = () => busy($('#lgBtn'), 'Đang kiểm tra', async () => {
 $('#lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
 // đủ 4 số là tự vào, không cần bấm nút
 $('#lgPin').addEventListener('input', () => { if (/^\d{4}$/.test($('#lgPin').value.trim()) && !$('#lgBtn').disabled) $('#lgBtn').click(); });
-appFoot('Phòng Kinh Doanh · Quản lý', '1.17.1', $('#appFoot'));
+appFoot('Phòng Kinh Doanh · Quản lý', '1.17.2', $('#appFoot'));
 $('#btnOut').onclick = () => { try { sessionStorage.removeItem('appsale_admin'); } catch (e) {} PIN = ''; showLogin(); };
 
 /* v1.9.1: nhớ trạng thái màn hình (tab, bộ lọc, bản nháp) để trình duyệt tải lại trang thì mở đúng chỗ cũ.
@@ -1572,8 +1572,8 @@ $('#bnSave').onclick = () => {
 // v1.17: chờ nạp xong totrinh.js, kho.js (trước đây tải lại trang ở #totrinh báo lỗi ttOpen chưa có)
 document.addEventListener('DOMContentLoaded', () => { if (PIN) start(); else showLogin(); });
 </script>
-<script src="goiy.js?v=1.17.1"></script>
-<script src="totrinh.js?v=1.17.1"></script>
-<script src="kho.js?v=1.17.1"></script>
+<script src="goiy.js?v=1.17.2"></script>
+<script src="totrinh.js?v=1.17.2"></script>
+<script src="kho.js?v=1.17.2"></script>
 </body>
 </html>
