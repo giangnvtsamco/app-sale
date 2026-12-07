@@ -384,7 +384,7 @@
     <div id="khMain" style="display:flex;flex-direction:column;gap:14px" hidden>
     <div class="pills" id="khSub" style="flex-wrap:wrap">
       <button class="pill on" type="button" data-s="ton">Tồn kho</button>
-      <button class="pill" type="button" data-s="yc">Yêu cầu sale</button>
+      <button class="pill" type="button" data-s="yc">Yêu cầu</button>
       <button class="pill" type="button" data-s="nhap">Nhập hàng</button>
       <button class="pill" type="button" data-s="xuat">Xuất kho</button>
       <button class="pill" type="button" data-s="mua">Đề xuất mua</button>
@@ -393,10 +393,11 @@
     </div>
     <datalist id="khDm"></datalist>
 
-    <!-- Yêu cầu sale -->
-    <div id="kh_yc" style="display:flex;flex-direction:column;gap:12px;max-width:720px" hidden>
-      <span class="small">Sale gửi yêu cầu quà tặng / phụ kiện kèm đề xuất bán hàng ở trang Phòng Kinh Doanh, tab Quà tặng. Bấm "Nhập PK ngoài" khi cần đặt hàng ngoài, "Xuất tặng" khi giao cho khách: app tự ghi căn cứ là mã yêu cầu và báo trạng thái cho sale.</span>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="pills" id="khYcF"><button class="pill on" type="button" data-f="cho">Đang chờ</button><button class="pill" type="button" data-f="all">Tất cả</button></div><button class="btn sm" type="button" id="khYcTai" style="margin-left:auto">Tải lại</button></div>
+    <!-- Yêu cầu: sale (app / Zalo) · Marketing (tờ trình) -->
+    <div id="kh_yc" style="display:flex;flex-direction:column;gap:12px;max-width:760px" hidden>
+      <span class="small">Sale gửi ở trang Phòng Kinh Doanh, tab Quà tặng. Sale nhắn Zalo hoặc Marketing gửi tờ trình thì bấm "Tạo yêu cầu". Phiếu nhập, xuất làm từ đây tự ghi căn cứ là mã yêu cầu.</span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="pills" id="khYcF" style="flex-wrap:wrap"></div>
+        <span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" type="button" id="khYcTai">Tải lại</button><button class="btn sm pri" type="button" id="khYtTao">+ Tạo yêu cầu</button></span></div>
       <div id="khYcList" style="display:flex;flex-direction:column;gap:10px"></div>
     </div>
 
@@ -494,8 +495,9 @@
             <label class="field"><span class="lbl" id="khXuCcL">Căn cứ</span><input id="khXuCc" class="inp"></label>
           </div>
           <div id="khXuTbl"></div>
+          <label class="field" id="khXuNccBox" style="max-width:360px" hidden><span class="lbl">Nhà cung cấp món mua ngoài <span class="req">*</span></span><input id="khXuNcc" class="inp" placeholder="VD: Phim cách nhiệt ABC"></label>
           <div><button class="btn sm" type="button" id="khXuThem">+ Thêm dòng</button></div>
-          <span class="hint">Món không có trong kho (VD: phim cách nhiệt lắp thẳng cho khách) thì bỏ tick "Trừ kho".</span>
+          <span class="hint">Cột Hàng: "Mua ngoài" = món đặt NCC lắp / giao thẳng (VD: dán phim). App ghi luôn phiếu nhập PK ngoài để cuối tháng gom đề xuất mua; giá nhập để trống được, điền khi chốt với NCC. "Không trừ" = không đụng tới kho.</span>
           <label class="field"><span class="lbl">Ghi chú</span><input id="khXuGhi" class="inp" placeholder="Không bắt buộc"></label>
           <b class="mono small" id="khXuTong"></b>
         </div>
@@ -623,6 +625,28 @@
   <label class="field"><span class="lbl">Ghi chú</span><input id="khCcGhi" class="inp" placeholder="VD: thay đồ trưng bày tủ"></label>
   <span class="hint">Chỉ đổi chỗ để, tổng tồn không đổi.</span>
   <button class="btn pri block" type="button" id="khCcLuu">Lưu chuyển chỗ</button>
+</div></div>
+
+<div class="sheet-bg" id="khYtDlg" hidden><div class="sheet" style="max-width:720px"><div class="grab"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-family:var(--display);font-size:22px;text-transform:uppercase" id="khYtT">Tạo yêu cầu</span><button class="btn sm" onclick="closeDlg('khYtDlg')">Đóng</button></div>
+  <div class="pills" id="khYtNguon"><button class="pill on" type="button" data-n="zalo">Sale nhắn Zalo</button><button class="pill" type="button" data-n="mkt">Marketing · tờ trình</button></div>
+  <label class="field" id="khYtZaloBox"><span class="lbl">Dán tin nhắn Zalo (app tự điền)</span><textarea id="khYtZalo" class="inp" rows="4" placeholder="LẮP ĐẶT PHỤ KIỆN&#10;NV đề nghị: …&#10;Khách hàng: …&#10;Loại xe: …&#10;Số khung: …&#10;Thời gian lắp đặt: dd/mm/yyyy&#10;Danh sách phụ kiện:&#10;Dán Phim: 1.500.000 (Tặng)"></textarea></label>
+  <div id="khYtXeBox" style="display:flex;flex-direction:column;gap:10px">
+    <div class="g2"><label class="field"><span class="lbl">Sale đề nghị <span class="req">*</span></span><select id="khYtSale" class="inp"></select></label>
+      <label class="field"><span class="lbl">Thời gian lắp đặt</span><input id="khYtLap" class="inp mono" type="date"></label></div>
+    <div class="g2"><label class="field"><span class="lbl">Khách hàng <span class="req">*</span></span><input id="khYtKh" class="inp"></label>
+      <label class="field"><span class="lbl">Số khung</span><input id="khYtVin" class="inp mono"></label></div>
+    <label class="field" style="max-width:340px"><span class="lbl">Loại xe</span><input id="khYtLx" class="inp"></label>
+  </div>
+  <div id="khYtMktBox" style="display:flex;flex-direction:column;gap:10px" hidden>
+    <label class="field"><span class="lbl">Tờ trình (số, nội dung) <span class="req">*</span></span><input id="khYtCt" class="inp" placeholder="VD: 315/TTr-MKT · sự kiện lái thử VF3 14/12"></label>
+    <label class="field" style="max-width:340px"><span class="lbl">Người nhận bên Marketing</span><input id="khYtNhan" class="inp" placeholder="VD: chị Mai"></label>
+  </div>
+  <span class="lbl">Món · đơn giá trên đề xuất (gồm VAT, không bắt buộc)</span>
+  <div id="khYtTbl"></div><div><button class="btn sm" type="button" id="khYtThem">+ Thêm dòng</button></div>
+  <div class="field"><span class="lbl" id="khYtFileL">Ảnh / PDF đề xuất bán hàng</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" type="button" id="khYtFileBtn">Chụp ảnh hoặc chọn PDF</button><span class="hint" id="khYtFileTen"></span></div><input id="khYtFile" type="file" accept="image/*,application/pdf" hidden><span class="hint">Không bắt buộc (đã có bản giấy).</span></div>
+  <label class="field"><span class="lbl">Ghi chú</span><input id="khYtGhi" class="inp" placeholder="Không bắt buộc"></label>
+  <button class="btn pri block" type="button" id="khYtLuu">Lưu yêu cầu</button>
 </div></div>
 
 <div class="sheet-bg" id="khHoiDlg" hidden><div class="sheet" style="max-width:460px"><div class="grab"></div>

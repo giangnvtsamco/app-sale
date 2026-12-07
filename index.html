@@ -244,10 +244,13 @@
     </div>
     <div class="field">
       <span class="lbl">Quà tặng / phụ kiện <span class="req">*</span></span>
+      <span class="hint">Giá ghi theo đề xuất bán hàng (gồm VAT), không bắt buộc.</span>
       <div class="list" id="qtMon"></div>
       <input id="qtMonQ" class="inp" type="search" placeholder="Gõ tên hoặc mã để thêm món" autocomplete="off">
       <div class="list" id="qtMonKq"></div>
     </div>
+    <label class="field"><span class="lbl">Thời gian lắp đặt</span>
+      <input id="qtLap" class="inp mono" type="date"></label>
     <div class="field"><span class="lbl">Đề xuất bán hàng <span class="req">*</span></span>
       <button class="btn block" id="qtDxBtn" type="button">Chụp ảnh hoặc chọn PDF</button>
       <input id="qtDxFile" type="file" accept="image/*,application/pdf" hidden>
@@ -338,7 +341,7 @@ $$('#tabbar button[data-tab]').forEach(b => b.onclick = () => {
   $$('#tabbar button').forEach(x => x.classList.toggle('on', x === b));
   ['Cavet', 'BaoHiem', 'QuaTang'].forEach(k => $('#tab' + k).hidden = k !== tab);
   $('#pgTitle').textContent = { Cavet: 'Cavet', BaoHiem: 'Bảo hiểm', QuaTang: 'Quà tặng' }[tab];
-  $('#pgSub').textContent = { Cavet: 'Hạn 20 ngày từ ngày hóa đơn', BaoHiem: 'Kích hoạt · báo trước 3 ngày làm việc', QuaTang: 'Quà tặng · phụ kiện cho khách theo đề xuất' }[tab];
+  $('#pgSub').textContent = { Cavet: 'Hạn 20 ngày từ ngày hóa đơn', BaoHiem: 'Kích hoạt · báo trước 3 ngày làm việc', QuaTang: 'Lắp đặt · quà tặng phụ kiện theo đề xuất' }[tab];
   if (tab === 'BaoHiem' && !BH) loadBh();
   if (tab === 'QuaTang') qtLoad();
   if (tab === 'Cavet' && !cars.length) loadCavet();

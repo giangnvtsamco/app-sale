@@ -5,8 +5,11 @@
 (() => {
   let QT = null, sel = null, edit = null, dx = null, mon = [];
   const fm = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('vi-VN');
-  const CHIP = { 'Sale gửi': 'warn', 'Đã đặt hàng': 'acc', 'Đã nhập': 'acc', 'Đã giao': 'ok', 'Trả về sale': 'bad', 'Hủy': 'mute' };
-  const GHI = { 'Sale gửi': 'Giang đang xem', 'Đã đặt hàng': 'Đã đặt hàng, chờ hàng về', 'Đã nhập': 'Hàng đã về, chờ giao khách', 'Đã giao': 'Đã xuất cho khách' };
+  const CHIP = { 'Sale gửi': 'warn', 'Đã đặt hàng': 'acc', 'Đã nhập': 'acc', 'Đã giao': 'acc', 'Hoàn tất': 'ok', 'Trả về sale': 'bad', 'Hủy': 'mute' };
+  const GHI = { 'Sale gửi': 'Giang đang xem', 'Đã đặt hàng': 'Giang đã đặt hàng', 'Đã nhập': 'Hàng đã về, chờ lắp / giao khách', 'Hoàn tất': 'Hoàn tất' };
+  const money = n => (Number(n) || 0).toLocaleString('vi-VN');
+  const iso = s => { const m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+  const vn = v => v ? v.split('-').reverse().join('/') : '';
 
   async function load() {
     if (!QT) $('#qtList').innerHTML = '<div class="loading"><span class="spin"></span>Đang tải…</div>';
@@ -25,9 +28,12 @@
     const rs = QT.yc.filter(y => y.tt !== 'Hủy');
     $('#qtList').innerHTML = rs.length ? rs.map(y => `<button class="bh-card" data-id="${esc(y.id)}">
       <span class="top"><span class="t">${esc(y.kh)}</span><span class="chip ${CHIP[y.tt] || 'mute'}">${esc(y.tt)}</span></span>
-      <span class="s">${esc(y.lx)} · gửi <span class="mono">${esc(y.ngay.slice(0, 5))}</span></span>
+      <span class="s">${esc(y.lx)} · gửi <span class="mono">${esc(y.ngay.slice(0, 5))}</span>${y.lap ? ' · lắp <span class="mono">' + esc(y.lap.slice(0, 5)) + '</span>' : ''}</span>
       <span class="s" style="color:var(--ink)">${y.mon.map(m => esc(m.ten) + ' × ' + fm(m.sl)).join(' · ')}</span>
-      ${y.tt === 'Trả về sale' ? `<span class="nhac bad">Giang trả về: ${esc(y.ly)}. Bấm để sửa và gửi lại.</span>` : GHI[y.tt] ? `<span class="nhac" style="color:var(--muted)">${GHI[y.tt]}</span>` : ''}
+      ${y.tt === 'Trả về sale' ? `<span class="nhac bad">Giang trả về: ${esc(y.ly)}. Bấm để sửa và gửi lại.</span>`
+        : y.tt === 'Đã giao' && !y.bbbg ? '<span class="nhac bad">Vui lòng gửi Giang biên bản bàn giao có chữ ký khách (không ghi ngày).</span>'
+        : y.tt === 'Đã giao' ? '<span class="nhac" style="color:var(--muted)">Giang đã nhận biên bản bàn giao</span>'
+        : GHI[y.tt] ? `<span class="nhac" style="color:var(--muted)">${GHI[y.tt]}</span>` : ''}
     </button>`).join('') : '<div class="empty">Chưa có yêu cầu. Bấm “Gửi yêu cầu” khi khách được tặng quà hoặc cần lắp phụ kiện.</div>';
   }
   $('#qtList').onclick = e => {
@@ -46,7 +52,7 @@
     $('#qtTitle').textContent = y ? 'Sửa và gửi lại' : 'Yêu cầu quà tặng';
     $('#qtLyDo').hidden = !(y && y.tt === 'Trả về sale'); $('#qtLyDo').textContent = y ? 'Giang trả về: ' + y.ly : '';
     $('#qtFind').value = ''; $('#qtFind').disabled = !!y; $('#qtMonQ').value = '';
-    $('#qtGhi').value = y ? y.ghi : '';
+    $('#qtGhi').value = y ? y.ghi : ''; $('#qtLap').value = y ? iso(y.lap) : '';
     $('#qtDxName').textContent = y && y.dx ? 'Đã có đề xuất. Chọn lại nếu cần thay.' : '';
     $('#qtHuy').hidden = !y;
     cars(); veMon(); goiY();
@@ -88,25 +94,30 @@
   $('#qtMonQ').oninput = goiY;
   $('#qtMonKq').onclick = e => {
     const b = e.target.closest('[data-ma],[data-tu]'); if (!b) return;
-    if (b.dataset.ma) { const m = QT.mon.find(x => x.ma === b.dataset.ma); mon.push({ ma: m.ma, ten: m.ten, sl: 1 }); }
-    else { const t = $('#qtMonQ').value.trim(); if (!t) return; mon.push({ ma: '', ten: t, sl: 1 }); }
+    if (b.dataset.ma) { const m = QT.mon.find(x => x.ma === b.dataset.ma); mon.push({ ma: m.ma, ten: m.ten, sl: 1, gia: 0, tang: true }); }
+    else { const t = $('#qtMonQ').value.trim(); if (!t) return; mon.push({ ma: '', ten: t, sl: 1, gia: 0, tang: true }); }
     $('#qtMonQ').value = ''; goiY(); veMon();
   };
   function veMon() {
-    $('#qtMon').innerHTML = mon.length ? mon.map((m, i) => `<div class="part" style="flex-direction:row;align-items:center;gap:10px;padding:8px 10px">
+    $('#qtMon').innerHTML = mon.length ? mon.map((m, i) => `<div class="part" style="gap:8px;padding:8px 10px">
+        <div style="display:flex;align-items:center;gap:10px">
         <div style="flex:1;min-width:0"><b class="small">${esc(m.ten)}</b>${m.ma ? `<span class="mono small muted" style="display:block">${esc(m.ma)}</span>` : '<span class="small muted" style="display:block">món ngoài danh mục</span>'}</div>
         <div style="display:flex;align-items:center;gap:4px"><button class="btn sm" type="button" data-i="${i}" data-d="-1" aria-label="Bớt">−</button>
         <input class="inp mono" inputmode="decimal" data-sl="${i}" value="${fm(m.sl)}" style="width:52px;min-height:38px;text-align:center;padding:4px" aria-label="Số lượng">
-        <button class="btn sm" type="button" data-i="${i}" data-d="1" aria-label="Thêm">+</button></div></div>`).join('')
+        <button class="btn sm" type="button" data-i="${i}" data-d="1" aria-label="Thêm">+</button></div></div>
+        <div style="display:flex;align-items:center;gap:8px"><input class="inp mono" inputmode="numeric" data-gia="${i}" value="${m.gia ? money(m.gia) : ''}" placeholder="Giá trên đề xuất" style="flex:1;min-height:38px;text-align:right" aria-label="Giá">
+        <div class="pills" style="flex-wrap:nowrap"><button class="pill${m.tang !== false ? ' on' : ''}" type="button" data-tang="${i}" data-v="1">Tặng</button><button class="pill${m.tang === false ? ' on' : ''}" type="button" data-tang="${i}" data-v="0">Khách mua</button></div></div></div>`).join('')
       : '<div class="hint">Chưa chọn món nào.</div>';
   }
   $('#qtMon').onclick = e => {
+    const t = e.target.closest('[data-tang]'); if (t) { mon[+t.dataset.tang].tang = t.dataset.v === '1'; return veMon(); }
     const b = e.target.closest('[data-d]'); if (!b) return;
     const m = mon[+b.dataset.i]; m.sl = Math.round((m.sl + +b.dataset.d) * 100) / 100;
     if (m.sl <= 0) mon.splice(+b.dataset.i, 1);
     veMon();
   };
   $('#qtMon').addEventListener('change', e => {
+    if (e.target.dataset.gia != null) { const n = Number(String(e.target.value).replace(/[^\d]/g, '')) || 0; mon[+e.target.dataset.gia].gia = n; e.target.value = n ? money(n) : ''; return; }
     const i = e.target.dataset.sl; if (i == null) return;
     const n = Number(String(e.target.value).replace(',', '.')) || 0;
     if (n <= 0) mon.splice(+i, 1); else mon[+i].sl = n;
@@ -131,7 +142,7 @@
     if (!dx && !(edit && edit.dx)) return toast('Vui lòng đính kèm ảnh/PDF đề xuất bán hàng.', 1);
     busy($('#qtSend'), 'Đang gửi', async () => {
       try {
-        QT = await call('khoYcGui', auth, { vin: sel.vin, mon, ghi: $('#qtGhi').value, deXuat: dx }, edit ? edit.id : null);
+        QT = await call('khoYcGui', auth, { vin: sel.vin, lap: vn($('#qtLap').value), mon, ghi: $('#qtGhi').value, deXuat: dx }, edit ? edit.id : null);
         close(); render(); toast('Đã gửi. Cảm ơn anh/chị.');
       } catch (e) { if (/PIN/.test(String(e))) return pinLoi(e); toast(e, 1); }
     });
