@@ -251,6 +251,8 @@
     return draw1;
   }
   const dongCo = F => F.dong.filter(r => (r.ma || r.ten) && (r.sl || 0) > 0);
+  /** PK ngoài: 2 ký tự đầu mã SP = đơn vị cung cấp (VD: VT-… Vạn Thống, NS-… Ngôi Sao) · bảng KHO_NCC_MA ở _CauHinh */
+  const nccTuMa = dong => { const M = (K.giay && K.giay.nccMa) || {}; for (const r of dong || []) { const m = String(r.ma || '').toUpperCase().match(/^([A-Z0-9]{2})-/); if (m && M[m[1]]) return M[m[1]]; } return ''; };
   function dmList() {
     const seen = {}, o = [];
     K.ton.forEach(t => { seen[t.ma] = 1; o.push(`<option value="${esc(t.ma)}">${esc(t.ten)} · tồn ${fm(t.ton)}</option>`); });
@@ -274,7 +276,9 @@
     $('#khNhCcL').textContent = NH.nguon === 'ngoai' ? 'Căn cứ (đề xuất bán hàng / khách, xe sale yêu cầu lắp)' : 'Căn cứ (phiếu đặt hàng P.DV)';
     $('#khNhHint').textContent = NH.nguon === 'ngoai' ? 'PK ngoài: cuối tháng NCC xuất hóa đơn → vào "Đề xuất mua" gom các lần nhập trong tháng để làm phiếu thanh toán.' : 'PK VinFast: P.DV đặt, nhập và thanh toán. App chỉ cộng kho để theo dõi tồn.';
     $('#khNhNgay').value = NH.ngay; $('#khNhCc').value = NH.cc; $('#khNhGhi').value = NH.ghi; $('#khNhNcc').value = NH.ncc;
-    bangMon($('#khNhTbl'), NH, ['gia', 'vt']);
+    const goiNcc = () => { if (NH.nguon === 'ngoai' && !NH.ncc) { const n = nccTuMa(NH.dong); if (n) { NH.ncc = n; $('#khNhNcc').value = n; } } };
+    goiNcc(); $('#khNhNcc').value = NH.ncc;
+    bangMon($('#khNhTbl'), NH, ['gia', 'vt'], goiNcc);
   }
   $('#khNhCho').onclick = e => {
     const b = e.target.closest('[data-nhan]'), m = e.target.closest('[data-mua]');
@@ -469,7 +473,7 @@
     $('#khInCccd').value = IN.cccd; $('#khInDc').value = IN.dc; $('#khInDd').value = IN.dd;
     if (XL === 'noibo') $('#khNbCho').innerHTML = K.cho.xk.length ? K.cho.xk.map(p => `<button class="tt-xe" type="button" data-xk="${esc(p.id)}"><b>${esc(p.so ? 'Số ' + p.so : p.id)} · ${esc(p.ngay || 'chưa có ngày')} <span class="chip ${p.tt === 'Đã duyệt' ? 'ok' : 'mute'}">${esc(p.tt)}</span></b><span class="small muted">${p.dong.map(x => esc(x.ten || x.ma) + ' × ' + fm(x.sl)).join(' · ')}</span></button>`).join('')
       : '<span class="small muted">Không có giấy xuất kho nào chưa trừ kho.</span>';
-    bangMon($('#khXuTbl'), XU, XL === 'sale' ? ['gia', 'vat', 'vt', 'tru', 'ngoai'] : XL === 'mkt' ? ['vt', 'tru', 'ngoai'] : ['vt', 'tru'], () => { $('#khXuNccBox').hidden = !XU.dong.some(r => r.ngoai); $('#khXuNcc').value = XU.ncc || ''; a4Xuat(); });
+    bangMon($('#khXuTbl'), XU, XL === 'sale' ? ['gia', 'vat', 'vt', 'tru', 'ngoai'] : XL === 'mkt' ? ['vt', 'tru', 'ngoai'] : ['vt', 'tru'], () => { if (!XU.ncc) XU.ncc = nccTuMa(XU.dong.filter(r => r.ngoai)); $('#khXuNccBox').hidden = !XU.dong.some(r => r.ngoai); $('#khXuNcc').value = XU.ncc || ''; a4Xuat(); });
   }
   $('#khXl').onclick = e => { const p = e.target.closest('.pill'); if (!p) return; XL = p.dataset.l; drawXuat(); };
   [['Ngay', 'ngay'], ['Cc', 'cc'], ['Ncc', 'ncc'], ['Ghi', 'ghi'], ['Nhan', 'nhan'], ['Kh', 'kh'], ['Sk', 'sk'], ['Lx', 'lx'], ['Sale', 'sale']].forEach(k => $('#khXu' + k[0]).addEventListener('input', () => { XU[k[1]] = $('#khXu' + k[0]).value; a4Xuat(); }));
