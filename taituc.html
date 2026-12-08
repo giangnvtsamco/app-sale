@@ -158,7 +158,7 @@
 <script src="https://giangnvtsamco.github.io/samco-core/v1/api.js?v=1.2"></script>
 <script src="https://giangnvtsamco.github.io/samco-core/v1/ui.js?v=1.2"></script>
 <script>
-const KEY = 'taituc_auth', CHO = 'taituc_cho', APP_V = '1.16';
+const KEY = 'taituc_auth', CHO = 'taituc_cho', APP_V = '1.17.3'; // v1.17.3: số phiên bản phải khớp version.json, nếu không trang hiện mãi "Đã có bản mới"
 const XONG = ['Đồng ý tái tục', 'Từ chối'];
 /* Mã truy cập chỉ giữ trong phiên (đóng trang là phải nhập lại 4 số); tên người gọi nhớ trên máy */
 const phien = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } },
