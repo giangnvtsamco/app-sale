@@ -45,9 +45,6 @@
   .dv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;border-radius:12px;border:1px solid var(--line);background:var(--paper);cursor:pointer}
   .dv.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .dv b{font-size:15px}.dv span{font-size:12px;opacity:.85}
-  .steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;font-size:11px;text-align:center}
-  .steps i{display:block;height:4px;border-radius:4px;background:var(--line);margin-bottom:6px}
-  .steps .done i{background:var(--accent)} .steps .cur{font-weight:800} .steps div:not(.done){color:var(--muted)}
   .cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media (max-width:800px){.cols2{grid-template-columns:1fr}}
   .rep{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -184,10 +181,8 @@
   <!-- ===== BẢO HIỂM ===== -->
   <section id="vBaoHiem" style="display:flex;flex-direction:column;gap:14px" hidden>
     <div class="kpi">
-      <div><span class="k">Cần xử lý</span><span class="v acc" id="bkMoi">–</span></div>
-      <div><span class="k">Xác nhận</span><span class="v acc" id="bkXn">–</span></div>
-      <div><span class="k">Thu tiền</span><span class="v bad" id="bkThu">–</span></div>
-      <div><span class="k">Thanh toán</span><span class="v warn" id="bkTt">–</span></div>
+      <div><span class="k">Chờ xác nhận</span><span class="v warn" id="bkMoi">–</span></div>
+      <div><span class="k" id="bkXnLbl">Đã xác nhận tháng</span><span class="v ok" id="bkXn">–</span></div>
       <div><span class="k" id="bkThangLbl">Tổng phí tháng</span><span class="v" id="bkTong" style="font-size:20px">–</span></div>
       <div><span class="k">Khai thác tháng</span><span class="v ok" id="bkKt" style="font-size:20px">–</span></div>
     </div>
@@ -212,10 +207,8 @@
     <div class="bh-grid">
       <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
         <div class="pills" id="bqFilter">
-          <button class="pill on" data-f="moi">Cần xử lý</button>
-          <button class="pill" data-f="dang">Xác nhận</button>
-          <button class="pill" data-f="thu">Thu tiền</button>
-          <button class="pill" data-f="tt">Thanh toán</button>
+          <button class="pill on" data-f="moi">Chờ xác nhận</button>
+          <button class="pill" data-f="xong">Đã xác nhận</button>
           <button class="pill" data-f="all">Tất cả</button>
         </div>
         <div style="display:flex;gap:8px"><input id="bqFind" class="inp" style="min-height:38px;flex:1;min-width:0" placeholder="Tìm khách, sale, số khung"><button class="btn sm pri" id="btnBhNew" style="white-space:nowrap">+ Đăng ký thay sale</button></div>
@@ -747,7 +740,7 @@ $('#lgBtn').onclick = () => busy($('#lgBtn'), 'Đang kiểm tra', async () => {
 $('#lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
 // đủ 4 số là tự vào, không cần bấm nút
 $('#lgPin').addEventListener('input', () => { if (/^\d{4}$/.test($('#lgPin').value.trim()) && !$('#lgBtn').disabled) $('#lgBtn').click(); });
-appFoot('Phòng Kinh Doanh · Quản lý', '1.17.3', $('#appFoot'));
+appFoot('Phòng Kinh Doanh · Quản lý', '1.18', $('#appFoot'));
 $('#btnOut').onclick = () => { try { sessionStorage.removeItem('appsale_admin'); } catch (e) {} PIN = ''; showLogin(); };
 
 /* v1.9.1: nhớ trạng thái màn hình (tab, bộ lọc, bản nháp) để trình duyệt tải lại trang thì mở đúng chỗ cũ.
@@ -766,7 +759,7 @@ window.addEventListener('hashchange', () => {
 
 const VIEW = {
   Cavet: ['Theo dõi cavet', 'Sale cập nhật trên Sheet cavet · app thêm xe mới, đọc lại mỗi sáng'],
-  BaoHiem: ['Xử lý bảo hiểm', 'Chọn đơn vị · phân loại · theo dõi từng bước'],
+  BaoHiem: ['Xử lý bảo hiểm', 'Chọn đơn vị · phân loại · tick xác nhận'],
   TaiTuc: ['Tái tục bảo hiểm', 'Hết hạn sau 1 năm · gọi khách trước 15–30 ngày'],
   NhapXe: ['Nhập xe', 'Từ hóa đơn kế toán · dùng chung Cavet và Bảo hiểm'],
   ToTrinh: ['Tờ trình', 'Soạn nhanh · xem trước khổ A4 · lưu sổ · tạo file Word'],
@@ -1246,8 +1239,9 @@ $('#tucNapIn').onchange = async e => {
 
 /* ================= BẢO HIỂM ================= */
 let BQ = null, bqF = 'moi', bqCur = null;
-const BUOC = ['Sale gửi', 'Xác nhận', 'Thu tiền', 'Thanh toán', 'Hoàn tất'];
-const CHIP = { 'Sale gửi': 'acc', 'Trả về sale': 'bad', 'Xác nhận': 'acc', 'Thu tiền': 'bad', 'Thanh toán': 'warn', 'Hoàn tất': 'ok' };
+/* v1.18: chỉ tick "Đã xác nhận" (→ Hoàn tất). Thanh toán Giang tick trên file BÁO CÁO BẢO HIỂM. 'Xác nhận' = hồ sơ cũ chờ tick */
+const CHIP = { 'Sale gửi': 'warn', 'Trả về sale': 'bad', 'Xác nhận': 'warn', 'Hoàn tất': 'ok' };
+const CHIP_TEN = { 'Sale gửi': 'Chờ xác nhận', 'Xác nhận': 'Chờ xác nhận', 'Hoàn tất': 'Đã xác nhận' };
 const LOAI_BH = ['Công ty tặng', 'Đề xuất mua', 'Khách mua', 'Không'];
 const lower1 = s => String(s || '').charAt(0).toLowerCase() + String(s || '').slice(1);
 const amt = s => Number(String(s || '').replace(/[^\d]/g, '')) || 0;
@@ -1265,9 +1259,8 @@ async function loadBh(keepId) {
     BQ = data; repCache = {};
     const r = BQ.records, b = BQ.bao;
     $('#bkMoi').textContent = r.filter(bqTest.moi).length;
-    $('#bkXn').textContent = r.filter(bqTest.dang).length;
-    $('#bkThu').textContent = r.filter(bqTest.thu).length;
-    $('#bkTt').textContent = r.filter(bqTest.tt).length;
+    $('#bkXn').textContent = r.filter(x => x.buoc === 'Hoàn tất' && x.thangBc === BQ.thang).length;
+    $('#bkXnLbl').textContent = 'Đã xác nhận T' + BQ.thang.slice(0, 2);
     $('#bkThangLbl').textContent = 'Tổng phí T' + BQ.thang.slice(0, 2);
     $('#bkTong').textContent = num(b.tongThang); $('#bkKt').textContent = num(b.khaiThac);
     renderRep();
@@ -1307,40 +1300,31 @@ $('#repMonth').onclick = async e => {
   try { repCache[m] = await call('adminBhBao', PIN, m); } catch (err) { toast(err, 1); }
   if (m === repM) renderRep();
 };
-const bqTest = { moi: x => x.buoc === 'Sale gửi', dang: x => ['Xác nhận', 'Trả về sale'].includes(x.buoc), thu: x => x.buoc === 'Thu tiền' || x.thieuThu, tt: x => x.buoc === 'Thanh toán', all: () => true };
+const choXn = x => ['Sale gửi', 'Xác nhận'].includes(x.buoc);
+const bqTest = { moi: x => choXn(x) || x.buoc === 'Trả về sale', xong: x => x.buoc === 'Hoàn tất', all: () => true };
 function phu(x) {
-  if (x.buoc === 'Sale gửi') return x.sale + ' · kích hoạt ' + x.kichHoat.slice(0, 5) + (x.dv ? ' · ' + x.dv : ' · chưa chọn đơn vị');
-  if (x.buoc === 'Thu tiền') return x.sale + ' · ' + (x.dv || '—') + ' · thu khách ' + num((['Đề xuất mua', 'Khách mua'].includes(x.vcx) && !x.vcxThu ? x.vcxTien : 0) + (['Đề xuất mua', 'Khách mua'].includes(x.tnds) && !x.tndsThu ? x.tndsTien : 0)) + ' đ';
+  if (choXn(x)) return x.sale + ' · kích hoạt ' + x.kichHoat.slice(0, 5) + (x.dv ? ' · ' + x.dv : ' · chưa chọn đơn vị');
   if (x.buoc === 'Trả về sale') return x.sale + ' · ' + x.lyDo;
   return x.sale + ' · ' + (x.dv || '—') + ' · kích hoạt ' + x.kichHoat.slice(0, 5);
 }
 function renderBq() {
   const q = norm($('#bqFind').value);
-  const lbl = { moi: 'Cần xử lý', dang: 'Xác nhận', thu: 'Thu tiền', tt: 'Thanh toán', all: 'Tất cả' };
+  const lbl = { moi: 'Chờ xác nhận', xong: 'Đã xác nhận', all: 'Tất cả' };
   $$('#bqFilter .pill').forEach(p => { p.textContent = lbl[p.dataset.f] + ' · ' + BQ.records.filter(bqTest[p.dataset.f]).length; p.classList.toggle('on', p.dataset.f === bqF); });
   let list = BQ.records.filter(bqTest[bqF]);
   if (q) list = BQ.records.filter(x => norm(x.kh + ' ' + x.sale + ' ' + x.vin).includes(q));
   $('#bqList').innerHTML = list.length ? list.map(x => `<button class="q-item${bqCur && bqCur.id === x.id ? ' on' : ''}" data-id="${esc(x.id)}">
-      <span class="top"><b style="font-size:14px">${esc(x.kh)}</b><span class="chip ${CHIP[x.buoc] || 'mute'}">${esc(x.buoc)}</span></span>
+      <span class="top"><b style="font-size:14px">${esc(x.kh)}</b><span class="chip ${CHIP[x.buoc] || 'mute'}">${esc(CHIP_TEN[x.buoc] || x.buoc)}</span></span>
       <span class="small muted">${esc(phu(x))}</span>
-      ${x.gap && x.buoc === 'Sale gửi' ? '<span class="small b" style="color:var(--warn)">Gấp</span>' : ''}${x.thieuThu ? '<span class="small b" style="color:var(--bad)">Chưa thu tiền khách</span>' : ''}
+      ${x.gap && choXn(x) ? '<span class="small b" style="color:var(--warn)">Gấp</span>' : ''}
     </button>`).join('') : '<div class="empty">Không có hồ sơ.</div>';
 }
 $('#bqFilter').onclick = e => { const b = e.target.closest('.pill'); if (b) { bqF = b.dataset.f; $('#bqFind').value = ''; renderBq(); } };
 $('#bqFind').oninput = () => renderBq();
 $('#bqList').onclick = e => { const b = e.target.closest('.q-item'); if (b) openBq(b.dataset.id); };
 
-/* Việc cần làm theo bước hiện tại (quy trình 5 bước: Sale gửi → Xác nhận → Thu tiền → Thanh toán → Hoàn tất) */
-function tasks(x, f) {
-  const tang = f.vcx === 'Công ty tặng' || f.tnds === 'Công ty tặng';
-  const t = {
-    'Xác nhận': ['Gửi tin đăng ký cho đơn vị kèm hóa đơn xe'].concat(tang ? ['Đơn vị xuất hóa đơn phần tặng cho công ty'] : []).concat(x.nh ? ['Bổ sung điều khoản ngân hàng ' + x.nh] : []),
-    'Thanh toán': ['Thanh toán phí cho đơn vị'].concat(tang ? ['Bộ hồ sơ thanh toán phần tặng (đề nghị TT, đề xuất, HĐ xe, tỷ lệ phí, GCN, HĐ BH)'] : [])
-  };
-  return t[x.buoc] || [];
-}
 const SR_DIA_CHI = 'Số 1135 Quốc Lộ 1A, Tân Tạo, HCM';
-/* Tin đăng ký gửi đơn vị bảo hiểm (bước Xác nhận) */
+/* Tin đăng ký gửi đơn vị bảo hiểm */
 function emailText(x, f) {
   const v = f.vcx === 'Không' ? 0 : amt(f.vcxTien), t = f.tnds === 'Không' ? 0 : amt(f.tndsTien);
   const KT = ['Đề xuất mua', 'Khách mua'];
@@ -1393,17 +1377,15 @@ const driveUrl = id => 'https://drive.google.com/file/d/' + encodeURIComponent(i
 
 function openBq(id) {
   const x = BQ.records.find(r => r.id === id); if (!x) return;
-  bqCur = { id: x.id, thangBc: x.thangBc || BQ.thang, dv: x.dv, vcx: x.vcx, tnds: x.tnds, vcxTien: x.vcxTien, tndsTien: x.tndsTien, vcxThu: x.vcxThu, tndsThu: x.tndsThu, viec: x.viec.slice(), ghiChu: x.ghiChu };
+  bqCur = { id: x.id, thangBc: x.thangBc || BQ.thang, dv: x.dv, vcx: x.vcx, tnds: x.tnds, vcxTien: x.vcxTien, tndsTien: x.tndsTien, ghiChu: x.ghiChu };
   $$('#bqList .q-item').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   drawBq(x);
 }
 function drawBq(x) {
-  const f = bqCur, i = BUOC.indexOf(x.buoc), moi = x.buoc === 'Sale gửi', xong = x.buoc === 'Hoàn tất', tra = x.buoc === 'Trả về sale';
+  const f = bqCur, moi = x.buoc === 'Sale gửi', xong = x.buoc === 'Hoàn tất', tra = x.buoc === 'Trả về sale';
   const pills = (k, label) => `<div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">Phân loại ${label} · sửa nếu sale chọn sai</span>
     <div class="pills" data-k="${k}" style="display:grid;grid-template-columns:repeat(2,1fr)">${LOAI_BH.map(l => `<button class="pill${f[k] === l ? ' on' : ''}" data-v="${l}">${l}</button>`).join('')}</div>
     <span class="hint">Sale chọn: ${esc(k === 'vcx' ? x.vcxSale : x.tndsSale)}</span></div>`;
-  const khachTra = k => ['Đề xuất mua', 'Khách mua'].includes(f[k]) && amt(f[k + 'Tien']);
-  const tk = tasks(x, f);
   $('#bhDetail').innerHTML = `
     <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
@@ -1427,13 +1409,10 @@ function drawBq(x) {
     <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Đơn vị bảo hiểm <span class="req">*</span> · tỷ trọng T${esc(BQ.thang.slice(0, 2))}</span>
       <div class="dvs" id="fDv">${BQ.share.map(s => `<button class="dv${f.dv === s.dv ? ' on' : ''}" data-v="${esc(s.dv)}" ${xong ? 'disabled' : ''}><b>${esc(s.dv)}</b><span>${String(s.pct).replace('.', ',')}%</span></button>`).join('')}</div></div>
     <div class="cols2">${pills('vcx', 'VCX')}${pills('tnds', 'TNDS')}</div>
-    <div class="steps">${BUOC.map((b, j) => `<div class="${j <= i ? 'done' : ''}${j === i ? ' cur' : ''}"><i></i>${b}</div>`).join('')}</div>
     <div class="cols2">
       <div style="display:flex;flex-direction:column;gap:4px">
-        <span class="lbl" style="padding-bottom:4px">${xong ? 'Đã hoàn tất' : 'Bước ' + esc(x.buoc) + ' · cần làm'}</span>
-        ${tk.map(t => `<label class="check" style="min-height:34px;font-size:13px"><input type="checkbox" data-viec="${esc(t)}"${f.viec.includes(t) ? ' checked' : ''}>${esc(t)}</label>`).join('')}
-        ${khachTra('vcx') ? `<label class="check" style="min-height:34px;font-size:13px"><input type="checkbox" id="fVThu"${f.vcxThu ? ' checked' : ''}>Đã thu tiền khách phần VCX (${num(amt(f.vcxTien))} đ)</label>` : ''}
-        ${khachTra('tnds') ? `<label class="check" style="min-height:34px;font-size:13px"><input type="checkbox" id="fTThu"${f.tndsThu ? ' checked' : ''}>Đã thu tiền khách phần TNDS (${num(amt(f.tndsTien))} đ)</label>` : ''}
+        ${tra ? '' : `<label class="check" style="font-weight:700"><input type="checkbox" id="fXn"${xong ? ' checked disabled' : ''}>Đã xác nhận${xong && x.ngayXl ? ' · ' + esc(x.ngayXl) : ''}</label>
+        <span class="hint">Thanh toán theo dõi trên file BÁO CÁO BẢO HIỂM.</span>`}
         <label class="field" style="margin-top:6px"><span class="lbl">Ghi chú</span><input class="inp" id="fGhi" value="${esc(f.ghiChu)}" maxlength="500"></label>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;background:var(--paper-2);border:1px solid var(--line);border-radius:12px;padding:12px">
@@ -1447,8 +1426,7 @@ function drawBq(x) {
         <select class="inp" id="fThang" style="min-height:38px;width:auto;font-size:14px;font-weight:700;padding:0 10px">${thangCho().map((t, k) => `<option value="${t}"${f.thangBc === t ? ' selected' : ''}>T${t.slice(0, 2)}${t.slice(3) !== BQ.thang.slice(3) ? '/' + t.slice(3) : ''} · ${THANG_TEN[k]}</option>`).join('')}</select></span>`
         : `<span class="small muted" style="margin-right:auto">${x.thangBc ? 'Thuộc báo cáo T' + esc(x.thangBc.slice(0, 2)) : ''}</span>`}
       ${moi ? '<button class="btn" id="fBack">Trả về sale</button>' : ''}
-      ${!tra ? '<button class="btn" id="fSave">Lưu</button>' : ''}
-      ${!tra && !xong ? `<button class="btn pri" id="fNext" style="letter-spacing:.12em;font-weight:800">LƯU · CHUYỂN ${esc(BUOC[i + 1].toUpperCase())}</button>` : ''}
+      ${!tra ? '<button class="btn pri" id="fSave" style="min-width:120px;letter-spacing:.12em;font-weight:800">LƯU</button>' : ''}
     </div>`;
 }
 /* Ghi nhận thay đổi trên form vào bqCur (chưa lưu) */
@@ -1458,8 +1436,7 @@ $('#bhDetail').addEventListener('click', e => {
   const dv = e.target.closest('.dv'); if (dv && !dv.disabled) { pull(); bqCur.dv = dv.dataset.v; return drawBq(x); }
   const p = e.target.closest('.pills .pill'); if (p) { pull(); bqCur[p.parentElement.dataset.k] = p.dataset.v; return drawBq(x); }
   if (e.target.id === 'fMail') return copyText($('#fMailTxt').textContent);
-  if (e.target.id === 'fSave') return saveBq(false, e.target);
-  if (e.target.id === 'fNext') return saveBq(true, e.target);
+  if (e.target.id === 'fSave') return saveBq(!!($('#fXn') && $('#fXn').checked && !$('#fXn').disabled), e.target);
   if (e.target.id === 'fBack') {
     const ly = prompt('Lý do trả về sale (sale sẽ thấy):', 'Thiếu đề xuất bán hàng'); if (!ly) return;
     return busy(e.target, '', async () => { try { await call('adminBhReturn', PIN, bqCur.id, ly); toast('Đã trả về sale'); await loadBh(bqCur.id); } catch (err) { toast(err, 1); } });
@@ -1471,18 +1448,15 @@ $('#bhDetail').addEventListener('input', e => {
 function pull() {
   if (!$('#fV')) return;
   bqCur.vcxTien = amt($('#fV').value); bqCur.tndsTien = amt($('#fT').value);
-  bqCur.viec = $$('#bhDetail [data-viec]').filter(c => c.checked).map(c => c.dataset.viec).concat(bqCur.viec.filter(v => !$$('#bhDetail [data-viec]').some(c => c.dataset.viec === v)));
-  if ($('#fVThu')) bqCur.vcxThu = $('#fVThu').checked;
-  if ($('#fTThu')) bqCur.tndsThu = $('#fTThu').checked;
   bqCur.ghiChu = $('#fGhi').value;
 }
 function saveBq(tiep, btn) {
   pull();
   const f = bqCur, x = BQ.records.find(r => r.id === f.id);
-  if (tiep && x.buoc === 'Sale gửi' && !f.dv) return toast('Vui lòng chọn đơn vị bảo hiểm.', 1);
-  const p = { thangBc: f.thangBc, dv: f.dv, vcx: f.vcx, tnds: f.tnds, vcxTien: f.vcxTien, tndsTien: f.tndsTien, vcxThu: f.vcxThu, tndsThu: f.tndsThu, viec: f.viec, ghiChu: f.ghiChu };
+  if (tiep && !f.dv) return toast('Vui lòng chọn đơn vị bảo hiểm.', 1);
+  const p = { thangBc: f.thangBc, dv: f.dv, vcx: f.vcx, tnds: f.tnds, vcxTien: f.vcxTien, tndsTien: f.tndsTien, ghiChu: f.ghiChu };
   busy(btn, 'Đang lưu', async () => {
-    try { const r = await call('adminBhSave', PIN, f.id, p, tiep); toast((tiep ? 'Đã chuyển: ' + r.buoc : 'Đã lưu') + (r.thangBc && r.thangBc !== BQ.thang ? ' · báo cáo T' + r.thangBc.slice(0, 2) : '')); await loadBh(f.id); }
+    try { const r = await call('adminBhSave', PIN, f.id, p, tiep); toast((tiep ? 'Đã xác nhận' : 'Đã lưu') + (r.thangBc && r.thangBc !== BQ.thang ? ' · báo cáo T' + r.thangBc.slice(0, 2) : '')); await loadBh(f.id); }
     catch (err) { toast(err, 1); }
   });
 }
@@ -1572,8 +1546,8 @@ $('#bnSave').onclick = () => {
 // v1.17: chờ nạp xong totrinh.js, kho.js (trước đây tải lại trang ở #totrinh báo lỗi ttOpen chưa có)
 document.addEventListener('DOMContentLoaded', () => { if (PIN) start(); else showLogin(); });
 </script>
-<script src="goiy.js?v=1.17.3"></script>
-<script src="totrinh.js?v=1.17.3"></script>
-<script src="kho.js?v=1.17.3"></script>
+<script src="goiy.js?v=1.18"></script>
+<script src="totrinh.js?v=1.18"></script>
+<script src="kho.js?v=1.18"></script>
 </body>
 </html>

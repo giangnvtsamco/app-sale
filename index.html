@@ -267,7 +267,7 @@
 <script src="https://giangnvtsamco.github.io/samco-core/v1/api.js?v=1.2"></script>
 <script src="https://giangnvtsamco.github.io/samco-core/v1/ui.js?v=1.2"></script>
 <script>
-const KEY = 'appsale_auth', APP_V = '1.17.3';
+const KEY = 'appsale_auth', APP_V = '1.18';
 /* Lưu bản dữ liệu gần nhất trên máy: mở app là thấy ngay, rồi cập nhật ngầm */
 const cacheKey = () => 'appsale_cache_' + (auth && auth.ten || '');
 const cacheGet = () => store.get(cacheKey()) || {};
@@ -440,7 +440,7 @@ $('#dSave').onclick = () => busy($('#dSave'), 'Đang lưu', async () => {
 
 /* ================= BẢO HIỂM ================= */
 let BH = null, bhSel = null, bhEdit = null, bhDx = null;
-const BH_CHIP = { 'Sale gửi': 'acc', 'Trả về sale': 'bad', 'Xác nhận': 'acc', 'Thu tiền': 'warn', 'Thanh toán': 'acc', 'Hoàn tất': 'ok' };
+const BH_CHIP = { 'Sale gửi': 'acc', 'Trả về sale': 'bad', 'Xác nhận': 'acc', 'Hoàn tất': 'ok' };
 const lower1 = s => String(s || '').charAt(0).toLowerCase() + String(s || '').slice(1);
 
 async function loadBh() {
@@ -471,7 +471,6 @@ function goi(x) {
 }
 function nhac(x) {
   if (x.buoc === 'Trả về sale') return ['bad', 'Giang trả về: ' + x.lyDo + '. Bấm để sửa và gửi lại.'];
-  if (x.buoc === 'Thu tiền') return ['', 'Chờ thu tiền khách phần mua bảo hiểm'];
   if (x.buoc === 'Sale gửi' && x.gap) return ['', 'Báo gấp · Giang đang xử lý'];
   return null;
 }
