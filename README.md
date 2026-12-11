@@ -1,6 +1,6 @@
 # Phòng Kinh Doanh · VinFast SAMCO Bình Tân (trước đây: App Sale)
 
-https://kinhdoanh.vinfastsamcobinhtan.com · bản **v1.17.3** (link cũ sale.vinfastsamcobinhtan.com tự chuyển sang)
+https://kinhdoanh.vinfastsamcobinhtan.com · bản **v1.18** (link cũ sale.vinfastsamcobinhtan.com tự chuyển sang)
 
 ## Kiến trúc
 Giao diện (GitHub Pages) → Apps Script (link `/exec` trong `config.js`) → Google Sheet + Drive.
@@ -11,7 +11,7 @@ Dùng bộ chung `samco-core/v1`.
 | Link | Ai dùng | Nội dung |
 |---|---|---|
 | `/` | Sale (điện thoại) | Đăng nhập PIN 4 số · Bảo hiểm (từ v1.14 cavet cập nhật trên Sheet cavet) |
-| `/quanly` | Giang (máy tính) | Xử lý bảo hiểm 5 bước · Tái tục · Theo dõi cavet (đồng bộ Sheet cavet) · Nhập xe từ hóa đơn · Tờ trình |
+| `/quanly` | Giang (máy tính) | Bảo hiểm: tick xác nhận (v1.18) · Tái tục · Theo dõi cavet (đồng bộ Sheet cavet) · Nhập xe từ hóa đơn · Tờ trình |
 | `/taituc` | Bên bảo hiểm (v1.15) | Tên người gọi + mã 4 số `PIN_TAI_TUC` · danh sách tái tục (chưa hết hạn) · gọi 1 chạm · bấm Gọi phải ghi kết quả (v1.16) |
 | `/laithu` | link cũ | Tự chuyển sang Xe Demo |
 
@@ -35,6 +35,7 @@ Dùng bộ chung `samco-core/v1`.
 3. Đổi link Apps Script: chỉ sửa `config.js`.
 
 ## Phiên bản
+- v1.18 (11/12/2026): bảo hiểm chỉ còn 1 ô tick **Đã xác nhận** (Chờ xác nhận → Đã xác nhận). Bỏ bước Thu tiền, Thanh toán, ô "đã thu tiền khách" và danh sách việc cần làm. Thanh toán Giang tick cột THANH TOÁN trên file "BÁO CÁO BẢO HIỂM"; app ghi lại báo cáo vẫn giữ tick (khóa theo mã hồ sơ ở cột G ẩn). Dữ liệu cột "VCX/TNDS đã thu", "Việc đã làm" trên Sheet giữ nguyên. Hồ sơ cũ ở bước Thu tiền/Thanh toán tính là đã xác nhận. Đổi cả Apps Script (1.18).
 - v1.17.3 (08/12/2026): trang `/taituc` hết hiện mãi dòng "Đã có bản mới" (số phiên bản trong trang còn ghi 1.16 từ khi lên 1.17). Chỉ đổi giao diện.
 - v1.17.2 (07/12/2026): ô gợi ý mã SP không tự đóng khi cuộn.
 - v1.17.1 (07/12/2026): sửa ô chọn mã SP tự đóng.
